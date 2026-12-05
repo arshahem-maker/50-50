@@ -99,6 +99,13 @@ One entry per phase. Newest entries go at the bottom.
 - **Done:** `push_tokens` table with RLS (owner-only), Expo push delivery with DeviceNotRegistered cleanup, pushes on every new approval (purchase and transfer). Push is best-effort and never fails the approval.
 - **Still open for Phase 8:** the Expo app itself, the approval deep link screen, haptics, EAS config, and the jest-expo test suite.
 
+## Phase 08 — Expo app (part 2)
+
+- **Date:** 2026-12-05
+- **Branch:** `phase/08b-mobile`
+- **Done:** Expo SDK 58 app (`apps/mobile`): Expo Router with root stack and five-tab bar, approval detail screen wired to the Human API with haptics, push token registration, `agentwallet://approvals/<id>` deep-link parsing, secure-store session, EAS profiles (development, preview, production).
+- **Tests:** 4 jest-expo tests (Human API client, deep links). Typecheck clean.
+- **Still open:** Overview, Transfers, Market, Ledger and Account tab screens; the sign-in flow; `expo-doctor` and `expo export` checks against a simulator; a dev build on a device.
 ## Phase 09 — MCP server for agents
 
 - **Date:** 2026-12-05
