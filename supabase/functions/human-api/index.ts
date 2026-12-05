@@ -5,9 +5,11 @@ import {
   PolicyUpdateSchema,
   ApprovalParamsSchema,
   ManualTopupRequestSchema,
+  TransferRequestSchema,
 } from '@agent-wallet/core';
 
 import { generateAgentKey, bearerToken } from '../_shared/auth.ts';
+import { requireIdempotencyKey } from '../_shared/idempotency.ts';
 import { must, mapMoneyError } from '../_shared/db.ts';
 import { errorResponse, json, preflight, readJson, routeOf } from '../_shared/http.ts';
 import { log } from '../_shared/logger.ts';
@@ -22,7 +24,7 @@ const FUNCTION_NAME = 'human-api';
 type Admin = any;
 
 /** Routes that depend on Stripe (Phase 5). They exist so the contract is complete, and return 501 until then. */
-const STRIPE_ROUTES = new Set(['/transfers']);
+const STRIPE_ROUTES = new Set<string>();
 
 async function requireUser(req: Request): Promise<string> {
   const jwt = bearerToken(req);
@@ -242,6 +244,29 @@ async function manualTopup(admin: Admin, userId: string, req: Request): Promise<
   return json({ stripeRef: r.stripeRef, status: r.status }, 202);
 }
 
+/** Human-initiated transfer. Same atomic money function as the agent path, with no agent attached. */
+async function humanTransfer(admin: Admin, userId: string, req: Request): Promise<Response> {
+  const body = TransferRequestSchema.parse(await readJson(req));
+  const key = requireIdempotencyKey(req);
+  const target = must<{ id: string }>(
+    await admin.from('profiles').select('id').eq('handle', body.toHandle).maybeSingle(),
+    'recipient',
+  );
+  const { data, error } = await admin.rpc('wallet_transfer', {
+    p_from_user: userId,
+    p_to_user: target.id,
+    p_amount: body.amountCents,
+    p_agent: null,
+    p_request: body.memo,
+    p_risk: 0,
+    p_reasons: [],
+    p_decision: 'policy',
+    p_idem: key,
+  });
+  if (error !== null) throw mapMoneyError(error);
+  return json({ ledgerId: data, status: 'settled' }, 201);
+}
+
 async function killSwitch(admin: Admin, userId: string, req: Request): Promise<Response> {
   const body = (await readJson(req)) as { revokeKeys?: boolean };
   const { error } = await admin.rpc('kill_switch', {
@@ -270,6 +295,7 @@ Deno.serve(async (req) => {
     if (method === 'POST' && route === '/confirm-funding')
       return await confirmFunding(admin, userId, req);
     if (method === 'POST' && route === '/topup') return await manualTopup(admin, userId, req);
+    if (method === 'POST' && route === '/transfers') return await humanTransfer(admin, userId, req);
 
     const revoke = /^\/agents\/([^/]+)\/revoke$/.exec(route);
     if (method === 'POST' && revoke?.[1] !== undefined) {
