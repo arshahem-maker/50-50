@@ -43,3 +43,12 @@ One entry per phase. Newest entries go at the bottom.
 - **Advisors (remote):** no WARN or ERROR in security; FK index INFO cleared; one intentional INFO (`idempotency_keys` RLS without policy).
 - **Decisions:** ADR 0004.
 - **Deferred:** Stripe-specific top-up behaviour (Phase 5). Remote seed is not applied (demo data is local only).
+
+## Phase 03 — Core domain package
+
+- **Date:** 2026-12-05
+- **Branch:** `phase/03-core`
+- **Contents:** money, schemas, tiers, mandates, risk contract and stub, injection detection, typed errors.
+- **Tests:** 140 passing. Coverage 100% lines, 99.1% branches. Threshold enforced in `pnpm test`.
+- **Decisions:** ADR 0005.
+- **Deferred:** the remote risk contract is documented in Phase 4 (`docs/risk-contract.md`).
