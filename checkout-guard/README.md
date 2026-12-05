@@ -39,11 +39,12 @@ limit 1500 ms). Every check shows live in the **"Risk checks from the website"**
    `$env:HOST="0.0.0.0"; py server.py` if the website runs on another laptop.
 2. **The website** (set the same token as `RISK_MODEL_TOKEN`, plus `RISK_MODEL_URL`):
 
-   | Website runs… | `RISK_MODEL_URL` | Where to set it |
-   |---|---|---|
-   | Local Supabase, same laptop | `http://host.docker.internal:8000/risk/score` | the env file you serve functions with (CI uses `supabase/.env`); restart `supabase functions serve` |
-   | Local Supabase, another laptop on the same Wi-Fi | `http://<this laptop's IP from ipconfig>:8000/risk/score` | same; allow the Windows firewall prompt |
-   | Hosted Supabase | run `cloudflared tunnel --url http://localhost:8000`, use `https://<random>.trycloudflare.com/risk/score` | `supabase secrets set RISK_MODEL_URL=… RISK_MODEL_TOKEN=… --project-ref <ref>` |
+   | Website runs…                                    | `RISK_MODEL_URL`                                                                                          | Where to set it                                                                                     |
+   | ------------------------------------------------ | --------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+   | Local Supabase, same laptop                      | `http://host.docker.internal:8000/risk/score`                                                             | the env file you serve functions with (CI uses `supabase/.env`); restart `supabase functions serve` |
+   | Local Supabase, another laptop on the same Wi-Fi | `http://<this laptop's IP from ipconfig>:8000/risk/score`                                                 | same; allow the Windows firewall prompt                                                             |
+   | Hosted Supabase                                  | run `cloudflared tunnel --url http://localhost:8000`, use `https://<random>.trycloudflare.com/risk/score` | `supabase secrets set RISK_MODEL_URL=… RISK_MODEL_TOKEN=… --project-ref <ref>`                      |
+
 3. **Check:** make a purchase on the website. It appears in the panel, and the website records
    `modelVersion: "checkout-guard-1 (lgbm+personal)"`. If this server is down or slow, the website fails closed
    (holds payments for one-tap), so nothing is silently allowed.
@@ -64,7 +65,7 @@ Single-user demo: every `userId` is scored against the one history loaded in thi
 2. **The agent never sees the score.** It only learns "paid", "waiting for her" or "not completed", so a hijacked agent
    can't probe the thresholds.
 3. **"She asked for it" needs more than a word in a product name.** A request counts only if the item matches her
-   words *and* the category her request points to *and* her budget. A scam "Laptop gift card" no longer counts as the
+   words _and_ the category her request points to _and_ her budget. A scam "Laptop gift card" no longer counts as the
    laptop she asked for. (In production, the category would come from the card network's merchant code, which merchants
    can't edit.)
 4. **On the website,** the mandate text is the user's, but the offer description is the merchant's, so the risk model
