@@ -47,6 +47,8 @@ async function updatePolicy(admin: Admin, userId: string, req: Request): Promise
   const limits: Record<string, unknown> = {};
   if (body.dailyCapCents !== undefined) limits.daily_cap_cents = body.dailyCapCents;
   if (body.silentCapCents !== undefined) limits.silent_cap_cents = body.silentCapCents;
+  if (body.riskOneTap !== undefined) limits.risk_one_tap = body.riskOneTap;
+  if (body.riskBlock !== undefined) limits.risk_block = body.riskBlock;
 
   if (Object.keys(topup).length > 0) {
     const { error } = await admin.from('topup_policies').update(topup).eq('user_id', userId);
@@ -54,7 +56,16 @@ async function updatePolicy(admin: Admin, userId: string, req: Request): Promise
   }
   if (Object.keys(limits).length > 0) {
     const { error } = await admin.from('spend_limits').update(limits).eq('user_id', userId);
-    if (error !== null) throw new Error(`limits update: ${error.message}`);
+    if (error !== null) {
+      // The table also enforces one-tap <= block when only one of the two is sent.
+      if (error.message.includes('spend_limits_risk_order')) {
+        throw new AgentWalletError(
+          'VALIDATION_FAILED',
+          'The approval threshold must not be above the block threshold',
+        );
+      }
+      throw new Error(`limits update: ${error.message}`);
+    }
   }
   return json({ ok: true });
 }

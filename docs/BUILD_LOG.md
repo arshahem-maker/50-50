@@ -168,3 +168,13 @@ One entry per phase. Newest entries go at the bottom.
 - **Not verified live:** concurrent top-ups, approval-race and webhook-failure cases need the live stack. Covered by reasoning and unit tests only.
 - **Not changed:** leaked-password protection is a dashboard setting on Auth. The advisor still reports it.
 - **Decisions:** ADR 0009.
+
+## Marketplace catalogue, web purchases and risk & autonomy settings
+
+- **Date:** 2026-12-05
+- **Branch:** `feat/marketplace-and-risk-policy`
+- **Fixed:** the live marketplace showed "Could not load offers" because anonymous visitors could not read the catalogue.
+- **Added:** 25 demo merchants and 43 offers by migration; "Buy with my agent" on the marketplace (real Agent API purchase); a "Risk & autonomy" page with autonomy presets, silent limit, daily cap and per-user risk thresholds used by `decideTier`.
+- **Tests:** core unit (per-user thresholds, schema bounds and order), web unit (risk bands, presets), pgTAP (anon can read the catalogue). Lint, typecheck and unit pass locally.
+- **Needs after merge:** run "Deploy Supabase"; set `AGENT_WALLET_DEMO_API_KEY` in Vercel (server-only) and redeploy.
+- **Decisions:** ADR 0010.

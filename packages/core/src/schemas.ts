@@ -63,12 +63,22 @@ export const TransferRequestSchema = z.object({
 
 export const ApprovalParamsSchema = z.object({ id: uuid });
 
+/** Web marketplace: ask the demo agent to buy one offer. Price and merchant are read server-side. */
+export const MarketplaceBuyRequestSchema = z.object({ offerId: uuid });
+
 export const LedgerQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(25),
   cursor: z.string().max(200).optional(),
 });
 
 // ---- Human API (MASTER §3.7) ----
+
+/** A risk threshold, two decimals, as stored in spend_limits. */
+export const RiskThresholdSchema = z
+  .number()
+  .min(0.05)
+  .max(1)
+  .transform((n) => Math.round(n * 100) / 100);
 
 export const PolicyUpdateSchema = z
   .object({
@@ -80,8 +90,16 @@ export const PolicyUpdateSchema = z
     weekday: z.number().int().min(0).max(6).nullable().optional(),
     dailyCapCents: CentsSchema.optional(),
     silentCapCents: CentsSchema.optional(),
+    /** Risk score (0.05 to 1) at which actions need a one-tap approval. */
+    riskOneTap: RiskThresholdSchema.optional(),
+    /** Risk score (0.05 to 1) at which actions are blocked. Must be at least riskOneTap. */
+    riskBlock: RiskThresholdSchema.optional(),
   })
-  .refine((v) => Object.keys(v).length > 0, 'at least one field is required');
+  .refine((v) => Object.keys(v).length > 0, 'at least one field is required')
+  .refine(
+    (v) => v.riskOneTap === undefined || v.riskBlock === undefined || v.riskOneTap <= v.riskBlock,
+    'riskOneTap must not be above riskBlock',
+  );
 
 export const CreateAgentRequestSchema = z.object({
   name: z.string().trim().min(1).max(80),
