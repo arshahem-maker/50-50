@@ -5,6 +5,7 @@ import { useState, useTransition } from 'react';
 import { Button, Card, Pill } from '@/components/ui';
 import { accessToken } from '@/lib/session';
 import { humanApi, HumanApiError } from '@/lib/human-api';
+import { SepaSetup } from '@/components/sepa-setup';
 
 const STEPS = ['Connect bank', 'Starting balance', 'Top-up plan', 'Done'] as const;
 
@@ -15,6 +16,7 @@ const STEPS = ['Connect bank', 'Starting balance', 'Top-up plan', 'Done'] as con
 export default function OnboardingPage() {
   const [step, setStep] = useState(0);
   const [setupIntentId, setSetupIntentId] = useState<string | null>(null);
+  const [clientSecret, setClientSecret] = useState<string | null>(null);
   const [ibanLast4, setIbanLast4] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -34,7 +36,7 @@ export default function OnboardingPage() {
       }
     });
 
-  const confirm = () =>
+  const confirm = (id: string) =>
     start(async () => {
       setError(null);
       try {
@@ -93,7 +95,7 @@ export default function OnboardingPage() {
               <p className="text-sm text-muted">
                 Confirm the mandate with your bank details, then continue.
               </p>
-              <Button disabled={pending} onClick={confirm}>
+              <Button disabled={pending} onClick={() => confirm(setupIntentId ?? '')}>
                 I have confirmed my bank
               </Button>
             </div>

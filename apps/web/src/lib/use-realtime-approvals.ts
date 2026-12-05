@@ -18,14 +18,22 @@ export function useRealtimeApprovals(
     const supabase = browserSupabase();
     const channel = supabase
       .channel('approvals-feed')
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'approvals' }, (payload) => {
-        const row = payload.new as ApprovalView & { status: string };
-        if (row.status === 'pending') onInsert(row);
-      })
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'approvals' }, (payload) => {
-        const row = payload.new as { id: string; status: string };
-        onUpdate(row);
-      })
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'approvals' },
+        (payload) => {
+          const row = payload.new as ApprovalView & { status: string };
+          if (row.status === 'pending') onInsert(row);
+        },
+      )
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'approvals' },
+        (payload) => {
+          const row = payload.new as { id: string; status: string };
+          onUpdate(row);
+        },
+      )
       .subscribe();
     return () => {
       void supabase.removeChannel(channel);
