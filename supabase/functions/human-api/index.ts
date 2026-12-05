@@ -84,18 +84,12 @@ async function revokeAgent(admin: Admin, userId: string, agentId: string): Promi
     await admin.from('agents').select('id').eq('id', agentId).eq('owner_id', userId).maybeSingle(),
     'agent',
   );
-  const now = new Date().toISOString();
-  await admin.from('agents').update({ status: 'revoked' }).eq('id', agent.id);
-  await admin
-    .from('agent_keys')
-    .update({ revoked_at: now })
-    .eq('agent_id', agent.id)
-    .is('revoked_at', null);
-  await admin
-    .from('mandates')
-    .update({ status: 'revoked' })
-    .eq('agent_id', agent.id)
-    .eq('status', 'active');
+  // Agent, keys and mandates are revoked in one transaction inside the function.
+  const { error: revokeErr } = await admin.rpc('revoke_agent', {
+    p_owner: userId,
+    p_agent: agent.id,
+  });
+  if (revokeErr !== null) throw mapMoneyError(revokeErr);
   return json({ ok: true, agentId: agent.id, status: 'revoked' });
 }
 
@@ -149,7 +143,11 @@ async function decideApproval(
 
   // Claim the approval atomically: only the request that flips 'pending' wins.
   // A concurrent approve/decline sees zero rows and is rejected instead of overwriting.
-  const claimed = await claimApproval(admin, approvalId, body.decision === 'decline' ? 'declined' : 'approved');
+  const claimed = await claimApproval(
+    admin,
+    approvalId,
+    body.decision === 'decline' ? 'declined' : 'approved',
+  );
   if (!claimed) {
     throw new AgentWalletError('MANDATE_NOT_ACTIVE', 'Approval was already decided');
   }

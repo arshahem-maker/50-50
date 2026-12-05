@@ -30,6 +30,21 @@ export async function executePurchase(
 ): Promise<{ ledgerId: string; stripeRef: string; path: 'spt' | 'fallback' }> {
   // deno-lint-ignore no-explicit-any
   const db = admin as any;
+  // Refuse before any charge if this key is already tied to an unfinished or failed attempt. Charging
+  // here would either double-charge or replay a refunded PaymentIntent.
+  const { data: prior, error: priorErr } = await db
+    .from('idempotency_keys')
+    .select('response')
+    .eq('key', input.idempotencyKey)
+    .maybeSingle();
+  if (priorErr !== null) throw new Error(`idempotency lookup: ${priorErr.message}`);
+  if (prior !== null && prior.response?.ledger_id === undefined) {
+    throw new AgentWalletError(
+      'IDEMPOTENCY_CONFLICT',
+      'Idempotency-Key is in use by an unfinished or failed attempt; use a new key',
+    );
+  }
+
   const charge = await chargePurchase(stripe, {
     amountCents: input.amountCents,
     mandateId: input.mandateId,
@@ -62,7 +77,27 @@ export async function executePurchase(
       stripeRef: charge.stripeRef,
       message: error.message,
     });
-    await refundCharge(stripe, charge.stripeRef, input.idempotencyKey);
+    try {
+      await refundCharge(stripe, charge.stripeRef, input.idempotencyKey);
+    } catch (refundErr) {
+      // The charge is still captured. Keep the key usable so a retry settles it, and report the
+      // original failure rather than the refund error.
+      log('error', 'purchase.refund_failed', {
+        stripeRef: charge.stripeRef,
+        message: refundErr instanceof Error ? refundErr.message : String(refundErr),
+      });
+      throw mapMoneyError(error);
+    }
+    // Refunded: tombstone the key so no retry can replay the refunded PaymentIntent.
+    const { error: tombErr } = await db.from('idempotency_keys').insert({
+      key: input.idempotencyKey,
+      agent_id: input.agentId,
+      response: { failed: true },
+      request_hash: input.requestHash ?? null,
+    });
+    if (tombErr !== null && tombErr.code !== '23505') {
+      log('error', 'purchase.tombstone_failed', { message: tombErr.message });
+    }
     throw mapMoneyError(error);
   }
   log('info', 'purchase.executed', { path: charge.path, decision: input.decision });
