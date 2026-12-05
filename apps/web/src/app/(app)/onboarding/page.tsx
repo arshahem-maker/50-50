@@ -15,7 +15,6 @@ const STEPS = ['Connect bank', 'Starting balance', 'Top-up plan', 'Done'] as con
  */
 export default function OnboardingPage() {
   const [step, setStep] = useState(0);
-  const [setupIntentId, setSetupIntentId] = useState<string | null>(null);
   const [clientSecret, setClientSecret] = useState<string | null>(null);
   const [ibanLast4, setIbanLast4] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -30,7 +29,6 @@ export default function OnboardingPage() {
           'POST',
           '/setup-intent',
         );
-        setSetupIntentId(res.setupIntentId);
         setClientSecret(res.clientSecret);
       } catch (err) {
         setError(err instanceof HumanApiError ? err.message : 'Could not start bank setup');
@@ -96,7 +94,6 @@ export default function OnboardingPage() {
               <SepaSetup
                 clientSecret={clientSecret}
                 onConfirmed={(id) => {
-                  setSetupIntentId(id);
                   confirm(id);
                 }}
               />
