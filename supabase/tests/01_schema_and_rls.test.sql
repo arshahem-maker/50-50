@@ -1,5 +1,5 @@
 begin;
-select plan(27);
+select plan(29);
 
 -- Schema exists
 select has_table('public', 'profiles', 'profiles exists');
@@ -19,6 +19,9 @@ set local role anon;
 select throws_ok('select count(*) from public.wallets', '42501', null, 'anon cannot read wallets');
 select throws_ok('select count(*) from public.ledger_entries', '42501', null, 'anon cannot read ledger');
 select throws_ok('select count(*) from public.agent_keys', '42501', null, 'anon cannot read agent_keys');
+-- the catalogue is public (ADR 0010)
+select is((select count(*)::int from public.merchants) > 0, true, 'anon can read the merchant catalogue');
+select is((select count(*)::int from public.offers) > 0, true, 'anon can read the offer catalogue');
 reset role;
 
 -- authenticated as Arsh: sees own rows only

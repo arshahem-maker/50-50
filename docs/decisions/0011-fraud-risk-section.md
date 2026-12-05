@@ -1,4 +1,4 @@
-# 0010. Fraud & Risk section: per-check audit, Edge Function recording, Supabase reads
+# 0011. Fraud & Risk section: per-check audit, Edge Function recording, Supabase reads
 
 - Status: accepted (live verification pending the human gate; see docs/reports/fraud-risk-integration.md)
 - Date: 2026-12-05

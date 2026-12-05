@@ -120,3 +120,33 @@ describe('decideTier: one-tap rules are collected', () => {
     expect(decideTier(base)).toEqual({ tier: 'silent', reasons: [] });
   });
 });
+
+describe('decideTier: per-user risk thresholds', () => {
+  const strict = { riskOneTap: 0.2, riskBlock: 0.5 };
+  it.each<[string, Partial<TierInput>, string, string[]]>([
+    ['default thresholds still apply without user settings', { riskScore: 0.3 }, 'silent', []],
+    [
+      'stricter one-tap threshold',
+      { riskScore: 0.3, thresholds: strict },
+      'one_tap',
+      ['ELEVATED_RISK'],
+    ],
+    ['stricter block threshold', { riskScore: 0.5, thresholds: strict }, 'blocked', ['HIGH_RISK']],
+    [
+      'looser thresholds let a 0.5 score through',
+      { riskScore: 0.5, thresholds: { riskOneTap: 0.6, riskBlock: 0.9 } },
+      'silent',
+      [],
+    ],
+    [
+      'blocking rules before risk still win',
+      { riskScore: 0.1, thresholds: strict, paused: true },
+      'blocked',
+      ['KILL_SWITCH'],
+    ],
+  ])('%s', (_name, patch, tier, reasons) => {
+    const decision = decideTier({ ...base, ...patch });
+    expect(decision.tier).toBe(tier);
+    expect(decision.reasons).toEqual(reasons);
+  });
+});

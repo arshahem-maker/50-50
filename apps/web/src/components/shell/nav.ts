@@ -10,7 +10,8 @@ export interface NavItem {
     | 'approvals'
     | 'account'
     | 'settings'
-    | 'risk';
+    | 'risk'
+    | 'fraud';
 }
 
 export interface NavGroup {
@@ -34,7 +35,8 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     label: 'Human',
     items: [
       { href: '/approvals', label: 'Approvals', icon: 'approvals' },
-      { href: '/fraud-risk', label: 'Fraud & Risk', icon: 'risk' },
+      { href: '/fraud-risk', label: 'Fraud & Risk', icon: 'fraud' },
+      { href: '/risk', label: 'Risk & autonomy', icon: 'risk' },
       { href: '/onboarding', label: 'Account', icon: 'account' },
       { href: '/settings', label: 'Settings', icon: 'settings' },
     ],

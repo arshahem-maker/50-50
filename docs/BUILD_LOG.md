@@ -173,7 +173,7 @@ One entry per phase. Newest entries go at the bottom.
 
 - **Date:** 2026-12-05. Branch `main` at `bdad33f`, clean. Linked project `pvbstfycgvcbktqzrang` (agent-wallet). Not Zeta.
 - **Gate on main:** `pnpm i --frozen-lockfile`, `lint`, `typecheck`, `test` all pass.
-- **Latest migration:** `20261205000011_audit_followups.sql`. This phase adds `20261205000012_risk_checks.sql`. Next ADR number: 0010.
+- **Latest migration:** `20261205000011_audit_followups.sql`. This phase adds `20261205000013_risk_checks.sql` (renumbered: main took `…000012`). Next ADR number: 0011.
 - **Risk secrets on production:** `RISK_MODEL_URL` and `RISK_MODEL_TOKEN` are **not set**. The app runs on the rules stub.
 - **Discrepancy (secret exposure):** the Phase 0 secret check printed the names and stored values of every production Supabase secret into the session transcript. Nothing was written to the repo. Treat the listed production secrets as exposed and rotate them: `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_DB_URL`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `TOPUP_RUNNER_SECRET`, `SUPABASE_SECRET_KEYS`, `SUPABASE_JWKS`. The list command was run without a filter and should not be repeated.
 - **Discrepancy (FK target):** the spec says `user_id references auth.users`. The repo's tables reference `public.profiles(id)`. `risk_checks` follows the repo.
@@ -182,3 +182,13 @@ One entry per phase. Newest entries go at the bottom.
 - **Human API:** `supabase/functions/human-api/index.ts`. Single `Deno.serve` router on `routeOf(req, FUNCTION_NAME)`. Auth: `requireUser` reads the bearer JWT and calls `userIdFromJwt`. Errors use `AgentWalletError` through `errorResponse`. Routes: `PUT /policy`, `POST /agents`, `POST /agents/:id/revoke`, `POST /approvals/:id/decide`, `POST /kill-switch`, `POST /setup-intent`, `POST /confirm-funding`, `POST /topup`, `POST /transfers`.
 - **Risk callers:** `scoreRisk()` is called from `agent-api` (purchase, transfer) and from `risk-score` (service-role debug route). No other path.
 - **Web data path:** server components read through `createServerSupabase()` (`apps/web/src/lib/supabase-server.ts`), as `settings/page.tsx` does. Client writes go through `apps/web/src/lib/human-api.ts`.
+
+## Marketplace catalogue, web purchases and risk & autonomy settings
+
+- **Date:** 2026-12-05
+- **Branch:** `feat/marketplace-and-risk-policy`
+- **Fixed:** the live marketplace showed "Could not load offers" because anonymous visitors could not read the catalogue.
+- **Added:** 25 demo merchants and 43 offers by migration; "Buy with my agent" on the marketplace (real Agent API purchase); a "Risk & autonomy" page with autonomy presets, silent limit, daily cap and per-user risk thresholds used by `decideTier`.
+- **Tests:** core unit (per-user thresholds, schema bounds and order), web unit (risk bands, presets), pgTAP (anon can read the catalogue). Lint, typecheck and unit pass locally.
+- **Needs after merge:** run "Deploy Supabase"; set `AGENT_WALLET_DEMO_API_KEY` in Vercel (server-only) and redeploy.
+- **Decisions:** ADR 0010.
