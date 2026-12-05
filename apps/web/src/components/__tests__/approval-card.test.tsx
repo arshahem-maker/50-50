@@ -21,10 +21,10 @@ const approval = {
 describe('ApprovalCard', () => {
   it('shows the amount, the recipient, the reason in plain words, and a live countdown', () => {
     render(<ApprovalCard approval={approval} onDone={() => {}} />);
-    expect(screen.getByText('Send to @maya.r')).toBeInTheDocument();
-    expect(screen.getByText('€60.00')).toBeInTheDocument();
-    expect(screen.getByText('Above silent limit')).toBeInTheDocument();
-    expect(screen.getByText(/Expires in \d+:\d{2}/)).toBeInTheDocument();
+    expect(screen.getByText('Send to @maya.r')).toBeTruthy();
+    expect(screen.getByText('€60.00')).toBeTruthy();
+    expect(screen.getByText('Above silent limit')).toBeTruthy();
+    expect(screen.getByText(/Expires in \d+:\d{2}/)).toBeTruthy();
   });
 
   it('approves through the Human API and reports it done', async () => {
@@ -44,6 +44,8 @@ describe('ApprovalCard', () => {
         onDone={() => {}}
       />,
     );
-    expect(screen.getByRole('button', { name: 'Approve' })).toBeDisabled();
+    expect((screen.getByRole('button', { name: 'Approve' }) as HTMLButtonElement).disabled).toBe(
+      true,
+    );
   });
 });

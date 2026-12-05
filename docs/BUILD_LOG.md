@@ -106,3 +106,10 @@ One entry per phase. Newest entries go at the bottom.
 - **Done:** Expo SDK 58 app (`apps/mobile`): Expo Router with root stack and five-tab bar, approval detail screen wired to the Human API with haptics, push token registration, `agentwallet://approvals/<id>` deep-link parsing, secure-store session, EAS profiles (development, preview, production).
 - **Tests:** 4 jest-expo tests (Human API client, deep links). Typecheck clean.
 - **Still open:** Overview, Transfers, Market, Ledger and Account tab screens; the sign-in flow; `expo-doctor` and `expo export` checks against a simulator; a dev build on a device.
+## Phase 09 — MCP server for agents
+
+- **Date:** 2026-12-05
+- **Branch:** `phase/09-mcp`
+- **Done:** `apps/mcp` (stdio, `@modelcontextprotocol/sdk` 1.32, Zod schemas). Seven tools with agent-facing descriptions. Money calls send `Idempotency-Key`. A 202 reports "awaiting human approval, do not retry". A 403 becomes a plain-language reason. The API key is never logged. Bundled with esbuild to `dist/index.js`. `docs/mcp.md` has the Claude Code and Claude Desktop config.
+- **Tests:** 8 passing (tool behaviour, idempotency, 202 and 403 mapping, input validation, key never in output). Stdio smoke test lists all seven tools.
+- **Still open:** the three-act demo script `scripts/demo-agent.ts`.
