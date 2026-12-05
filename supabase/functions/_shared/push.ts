@@ -24,7 +24,9 @@ export async function sendExpoPush(
       headers: { 'content-type': 'application/json', accept: 'application/json' },
       body: JSON.stringify(messages),
     });
-    const body = (await res.json()) as { data?: { status: string; details?: { error?: string } }[] };
+    const body = (await res.json()) as {
+      data?: { status: string; details?: { error?: string } }[];
+    };
     const tickets = body.data ?? [];
     for (let i = 0; i < tickets.length; i++) {
       if (tickets[i]?.details?.error === 'DeviceNotRegistered') {
@@ -37,7 +39,12 @@ export async function sendExpoPush(
 }
 
 /** Pushes a new approval to every registered device of its owner. */
-export async function notifyApproval(admin: unknown, userId: string, approvalId: string, title: string): Promise<void> {
+export async function notifyApproval(
+  admin: unknown,
+  userId: string,
+  approvalId: string,
+  title: string,
+): Promise<void> {
   // deno-lint-ignore no-explicit-any
   const db = admin as any;
   const { data } = await db.from('push_tokens').select('token').eq('user_id', userId);

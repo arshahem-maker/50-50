@@ -19,7 +19,11 @@ export class AgentApi {
     this.fetchImpl = config.fetchImpl ?? fetch;
   }
 
-  async request<T>(method: 'GET' | 'POST', path: string, opts: { body?: unknown; idempotencyKey?: string } = {}): Promise<ApiResult<T>> {
+  async request<T>(
+    method: 'GET' | 'POST',
+    path: string,
+    opts: { body?: unknown; idempotencyKey?: string } = {},
+  ): Promise<ApiResult<T>> {
     const headers: Record<string, string> = { authorization: `Bearer ${this.config.apiKey}` };
     if (opts.body !== undefined) headers['content-type'] = 'application/json';
     if (opts.idempotencyKey !== undefined) headers['idempotency-key'] = opts.idempotencyKey;
@@ -29,10 +33,16 @@ export class AgentApi {
       body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
     });
     const text = await res.text();
-    const body = (text === '' ? {} : JSON.parse(text)) as T & { error?: { code: string; message: string; details?: unknown } };
+    const body = (text === '' ? {} : JSON.parse(text)) as T & {
+      error?: { code: string; message: string; details?: unknown };
+    };
     if (res.status >= 400 && res.status !== 403 && res.status !== 202) {
       const code = body.error?.code ?? 'INTERNAL';
-      throw new AgentWalletError(code as never, body.error?.message ?? `Request failed (${res.status})`, body.error?.details as Record<string, unknown> | undefined);
+      throw new AgentWalletError(
+        code as never,
+        body.error?.message ?? `Request failed (${res.status})`,
+        body.error?.details as Record<string, unknown> | undefined,
+      );
     }
     return { status: res.status, body };
   }

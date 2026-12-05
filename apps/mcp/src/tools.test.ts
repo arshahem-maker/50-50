@@ -11,7 +11,10 @@ function fakeApi(status: number, body: unknown) {
     calls.push({ url, init });
     return new Response(JSON.stringify(body), { status });
   }) as unknown as typeof fetch;
-  return { api: new AgentApi({ baseUrl: 'https://x.test/functions/v1/agent-api', apiKey: KEY, fetchImpl }), calls };
+  return {
+    api: new AgentApi({ baseUrl: 'https://x.test/functions/v1/agent-api', apiKey: KEY, fetchImpl }),
+    calls,
+  };
 }
 
 const tool = (name: string) => TOOLS.find((t) => t.name === name)!;
@@ -27,14 +30,24 @@ describe('money tools send an idempotency key and map responses', () => {
 
   it('202 tells the agent to wait for the human, not to retry', async () => {
     const { api } = fakeApi(202, { approvalId: 'ap-9', status: 'pending' });
-    const r = await tool('send_money').run(api, { toHandle: 'maya.r', amountCents: 6000, memo: '' }, key);
+    const r = await tool('send_money').run(
+      api,
+      { toHandle: 'maya.r', amountCents: 6000, memo: '' },
+      key,
+    );
     expect(r.content[0]!.text).toMatch(/Awaiting human approval/);
     expect(r.content[0]!.text).toMatch(/do not retry/);
     expect(r.isError).toBeUndefined();
   });
 
   it('403 becomes a readable reason and is flagged as an error', async () => {
-    const { api } = fakeApi(403, { error: { code: 'HIGH_RISK', message: 'x', details: { reasons: ['HIGH_RISK', 'PAYMENT_REDIRECT_INTENT'] } } });
+    const { api } = fakeApi(403, {
+      error: {
+        code: 'HIGH_RISK',
+        message: 'x',
+        details: { reasons: ['HIGH_RISK', 'PAYMENT_REDIRECT_INTENT'] },
+      },
+    });
     const r = await tool('buy_offer').run(api, { mandateId: key(), offerId: key() }, key);
     expect(r.isError).toBe(true);
     expect(r.content[0]!.text).toContain('payment redirect');
@@ -57,9 +70,19 @@ describe('read tools and inputs', () => {
   });
 
   it('input schemas reject bad handles and non-positive amounts', () => {
-    expect(tool('send_money').inputSchema.safeParse({ toHandle: 'Maya', amountCents: 100 }).success).toBe(false);
-    expect(tool('send_money').inputSchema.safeParse({ toHandle: 'maya.r', amountCents: 0 }).success).toBe(false);
-    expect(tool('create_mandate').inputSchema.safeParse({ intentText: 'x', maxCents: 5, ttlSeconds: 4000 }).success).toBe(false);
+    expect(
+      tool('send_money').inputSchema.safeParse({ toHandle: 'Maya', amountCents: 100 }).success,
+    ).toBe(false);
+    expect(
+      tool('send_money').inputSchema.safeParse({ toHandle: 'maya.r', amountCents: 0 }).success,
+    ).toBe(false);
+    expect(
+      tool('create_mandate').inputSchema.safeParse({
+        intentText: 'x',
+        maxCents: 5,
+        ttlSeconds: 4000,
+      }).success,
+    ).toBe(false);
   });
 
   it('every tool description is written for an agent and states server-side enforcement', () => {
