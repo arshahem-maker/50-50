@@ -147,3 +147,13 @@ One entry per phase. Newest entries go at the bottom.
 - **Not yet tested:** the approval race and concurrent same-key requests need the live stack.
 - **Decisions:** ADR 0008.
 - **Open:** the 9 candidate findings from the audit that the verifiers did not check (usage limit), and the live Supabase advisors.
+
+## Phase 14 — Webhook redelivery and tenant-scoped idempotency keys
+
+- **Date:** 2026-12-05
+- **Branch:** `fix/webhook-and-key-scope`
+- **Deployed:** migration `…000010` and the functions to `agent-wallet` via `deploy-supabase` (run 47521363688). Live signatures confirmed service-role-only. Advisors: no ERROR; WARN only for leaked-password protection (Auth dashboard setting, not changed here).
+- **Fixed:** stripe-webhook dedupe used row existence, so a failed event was dropped permanently when Stripe redelivered. It now dedupes on `processed_at`, re-drives unprocessed events, and fails loudly if marking processed fails.
+- **Fixed:** idempotency keys were global (PK on key only), so one tenant's key could return another tenant's ledger id. Keys are now scoped `owner:key` in agent-api and human-api.
+- **Deploy note:** keys stored before this change are unscoped. A retry of a pre-deploy request is treated as new and can execute again. Window is the key retention period; no DB backfill was done.
+- **Still open from the audit:** F2 approval inserted before its idempotency row (agent-api); F4 Stripe charge key reuse after a refunded debit; F6 direct money-table writes from Edge Functions (needs RPCs); F7 top-up charges before the pending row, and non-atomic cap check; webhook `settle` silently no-ops on unknown refs.

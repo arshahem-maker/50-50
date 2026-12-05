@@ -172,7 +172,8 @@ async function replayIfKnown(admin: Admin, key: string, agentId: string, hash: s
 async function purchase(admin: Admin, ctx: AgentContext, req: Request): Promise<Response> {
   const raw = await readJson(req);
   const body = PurchaseRequestSchema.parse(raw);
-  const key = requireIdempotencyKey(req);
+  // Scoped to the owner: a key is only unique per account, never across tenants.
+  const key = `${ctx.ownerId}:${requireIdempotencyKey(req)}`;
   // Hash the raw body, so any difference (including fields the schema strips) is a conflict.
   const hash = await requestHash('purchase', raw);
   const replay = await replayIfKnown(admin, key, ctx.agentId, hash);
@@ -326,7 +327,8 @@ async function purchase(admin: Admin, ctx: AgentContext, req: Request): Promise<
 async function transfer(admin: Admin, ctx: AgentContext, req: Request): Promise<Response> {
   const raw = await readJson(req);
   const body = TransferRequestSchema.parse(raw);
-  const key = requireIdempotencyKey(req);
+  // Scoped to the owner: a key is only unique per account, never across tenants.
+  const key = `${ctx.ownerId}:${requireIdempotencyKey(req)}`;
   // Hash the raw body, so any difference (including fields the schema strips) is a conflict.
   const hash = await requestHash('transfer', raw);
   const replay = await replayIfKnown(admin, key, ctx.agentId, hash);
