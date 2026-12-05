@@ -1,0 +1,47 @@
+@import 'tailwindcss';
+
+/* Design tokens from packages/tokens (design/v1). Dark theme only in v1. */
+@theme {
+  --color-bg: #05070e;
+  --color-panel: #0a0f1d;
+  --color-panel2: #0e1426;
+  --color-line: #18203a;
+  --color-text: #e8eef8;
+  --color-muted: #8c98ae;
+  --color-dim: #5d6982;
+  --color-cyan: #3ee6ff;
+  --color-violet: #8b7bff;
+  --color-mint: #5ef2c0;
+  --color-amber: #ffc46b;
+  --color-coral: #ff8a5b;
+
+  --radius-card: 18px;
+  --radius-control: 12px;
+  --radius-pill: 999px;
+
+  --font-sans: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+}
+
+@layer base {
+  html {
+    background: var(--color-bg);
+    color: var(--color-text);
+    color-scheme: dark;
+  }
+  body {
+    font-family: var(--font-sans);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-cyan);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

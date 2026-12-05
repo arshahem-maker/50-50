@@ -1,0 +1,35 @@
+{
+  "name": "agent-wallet",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Agent Wallet: humans connect a bank once; AI agents buy and transfer within platform-enforced limits.",
+  "license": "MIT",
+  "packageManager": "pnpm@12.26.0",
+  "engines": {
+    "node": ">=22.0.0",
+    "pnpm": ">=9.0.0"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "test:db": "supabase test db",
+    "test:functions": "deno test --allow-net --allow-env --allow-read --config supabase/functions/deno.json supabase/functions/_shared/",
+    "test:e2e": "playwright test --config e2e/playwright.config.ts",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "gen:types": "supabase gen types typescript --local > packages/supabase/src/database.types.ts && prettier --write packages/supabase/src/database.types.ts",
+    "db:reset": "supabase db reset",
+    "sync:core": "bash scripts/sync-core.sh"
+  },
+  "devDependencies": {
+    "@agent-wallet/config": "workspace:*",
+    "prettier": "^3.10.2",
+    "turbo": "^2.11.13",
+    "typescript": "5.9.3",
+    "@playwright/test": "^1.65.2",
+    "@axe-core/playwright": "^4.10.0"
+  }
+}

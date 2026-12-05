@@ -1,0 +1,116 @@
+# Build log
+
+One entry per phase. Newest entries go at the bottom.
+
+## Phase 00 — Preflight and repository baseline
+
+- **Date:** 2026-12-05
+- **Branch:** `phase/00-preflight`
+- **PR:** [#2](https://github.com/arshahem-maker/50-50/pull/2), squash-merged
+- **Design PR #1** (`design/v1`) merged as squash commit; `design/v1/index.html` is on `main`.
+- **Supabase:** `Zeta` (`vsufuxdfbspvqfdfmcpz`, us-west-2, `ACTIVE_HEALTHY`) confirmed present and **not touched**. Org `arshahem-maker's Org` is on the `free` plan (2 active projects max), so one more project (`agent-wallet`) is allowed.
+- **Vercel:** MCP authenticated as `arshahem-maker`, team `arshahem-maker` (`team_okhEG8VwJpgHOMBYACzZGzsi`), hobby plan.
+- **Expo:** `npx expo whoami` → `arsh065` (logged in).
+- **Versions:** see `docs/decisions/0001-stack-and-versions.md`.
+
+### Missing prerequisites (blocking later phases, not this one)
+
+| Item                                          | Needed in                          | Status        |
+| --------------------------------------------- | ---------------------------------- | ------------- |
+| Docker Desktop running (`docker info`)        | Phase 2 (local Supabase, DB tests) | Not running   |
+| Deno 2 (`deno --version`)                     | Phase 4 (Edge Function tests)      | Not installed |
+| Stripe **test** keys (`sk_test_`, `pk_test_`) | Phase 5                            | Not provided  |
+| Optional: Sentry, PostHog accounts            | Phase 10                           | Not checked   |
+
+### Skipped / deferred
+
+- None in Phase 0 itself.
+
+## Phase 01 — Monorepo scaffold, README, CI
+
+- **Date:** 2026-12-05
+- **PR:** [#3](https://github.com/arshahem-maker/50-50/pull/3), squash-merged. Branch protection on `main` requires `lint`, `typecheck` and `unit`.
+- **Decisions:** ADR 0002. TypeScript pinned to 5.9.3 because `typescript-eslint` does not yet accept TypeScript 7. `eslint-plugin-react` removed until Phase 6.
+- **Skipped / deferred:** `react/jsx-key` rule (needs the web app). `pnpm build` is a no-op until apps exist.
+
+## Phase 02 — Supabase project, schema, RLS, money functions, DB tests
+
+- **Date:** 2026-12-05
+- **Branch:** `phase/02-database`
+- **Project:** `agent-wallet`, ref `pvbstfycgvcbktqzrang`, eu-central-1, free plan, `ACTIVE_HEALTHY`. Zeta untouched.
+- **Migrations:** six files, applied locally (`db reset`) and remotely (MCP `apply_migration`, same SQL).
+- **Tests:** pgTAP 27 + 28 passing; concurrency test passing.
+- **Advisors (remote):** no WARN or ERROR in security; FK index INFO cleared; one intentional INFO (`idempotency_keys` RLS without policy).
+- **Decisions:** ADR 0004.
+- **Deferred:** Stripe-specific top-up behaviour (Phase 5). Remote seed is not applied (demo data is local only).
+
+## Phase 03 — Core domain package
+
+- **Date:** 2026-12-05
+- **Branch:** `phase/03-core`
+- **Contents:** money, schemas, tiers, mandates, risk contract and stub, injection detection, typed errors.
+- **Tests:** 140 passing. Coverage 100% lines, 99.1% branches. Threshold enforced in `pnpm test`.
+- **Decisions:** ADR 0005.
+- **Deferred:** the remote risk contract is documented in Phase 4 (`docs/risk-contract.md`).
+
+## Phase 04 — Edge Functions: risk, agent API, human API (no Stripe)
+
+- **Date:** 2026-12-05
+- **Branch:** `phase/04-functions`
+- **Deployed (remote):** `agent-api`, `human-api`, `risk-score` to `agent-wallet`. Migration `…000007` (idempotency request hash) applied.
+- **Remote smoke test:** `GET /v1/balance` with a test agent key returned 200. Unauthenticated and revoked keys returned 401. The smoke key is revoked. The throwaway owner `smoke-test@agentwallet.test` remains on the remote project and should be deleted.
+- **Tests:** 21 Deno unit tests (auth, idempotency, rate limit, offers, risk fail-closed with a hanging server). Integration tests cover silent purchase, replay, 409 conflict, injection block, trusted transfer, approval-gated transfer, kill switch, and unauthenticated calls.
+- **Decisions:** ADR 0006. Core is vendored into `supabase/functions/_core` by `pnpm sync:core`. CI fails on drift.
+- **Gaps (documented in ADR 0006):** concurrent same-key/different-body race before hash is written; `ledger_entries.approval_id` not linked yet; rate limit is per isolate.
+- **Deferred:** remote marketplace has no offers, because the demo catalogue is seeded locally only. Stripe routes return 501 until Phase 5.
+- **Housekeeping:** PR #10 consolidated the stale Dependabot PRs (#4, #5, #7). TypeScript 7 is blocked in Dependabot until typescript-eslint supports it.
+
+## Phase 05 — Stripe integration (test mode)
+
+- **Date:** 2026-12-05
+- **Branch:** `phase/05-stripe`
+- **Stripe account:** sandbox (test mode) on account `Zeta`. Restricted test key `rk_test_…` created with "Full access except sensitive operations". Publishable key `pk_test_…`.
+- **Secrets:** `STRIPE_SECRET_KEY`, `STRIPE_PUBLISHABLE_KEY`, `STRIPE_WEBHOOK_SECRET`, `TOPUP_RUNNER_SECRET` set on `agent-wallet`. Values are in the git-ignored `.env.local` only.
+- **Webhook endpoint:** `we_1UjGcGBYoRGVO0DfWrucc2KU` → `https://pvbstfycgvcbktqzrang.supabase.co/functions/v1/stripe-webhook` (setup_intent.succeeded, payment_intent.succeeded, payment_intent.payment_failed, mandate.updated).
+- **Purchase path:** SPT, verified live (ADR 0003).
+- **Tests:** 35 Deno unit tests, including the SPT/fallback decision, live-key refusal and webhook signatures. Integration suite passes against the local stack with real test-mode charges.
+- **Deferred:** the SEPA onboarding (`setup-intent` / `confirm-funding`) needs a browser flow in the web app (Phase 7). The API route is live. The scheduled top-up cron job is set up on the remote project in the deploy step.
+
+## Phase 06 — Web app foundation
+
+- **Date:** 2026-12-05
+- **Branch:** `phase/06-web-foundation`
+- **Contents:** Next.js 16.5 app in `apps/web` (App Router, `src/`), Tailwind v4 theme from the design tokens, Space Grotesk and JetBrains Mono via `next/font`, UI components (Button, Card, Pill, Stat, Meter, Icon), sidebar shell (wraps below 900px), `/login` placeholder, auth middleware, placeholder Overview.
+- **Tests:** 8 passing (Vitest + Testing Library, jsdom). `pnpm --filter @agent-wallet/web build` succeeds.
+- **Deferred to Phase 7:** the data layer, the rest of the components, real auth actions, onboarding redirect, the realtime feeds.
+
+## Phase 07 — Web app pages (part 1)
+
+- **Date:** 2026-12-05
+- **Branch:** `phase/07-web-pages`
+- **Done:** Ledger (filters, cursor paging, responsive table), Approvals (live countdown, approve/decline via Human API), Agents (create with one-time key, revoke), Settings (limits, kill switch with native dialog), Onboarding (SEPA setup intent, confirm funding, plan steps), Overview shell.
+- **Tests:** 13 passing across UI, approval card and euro input. Web build passes with all routes.
+- **Still open for Phase 7:** Stripe Payment Element in onboarding, Realtime on Overview/Ledger/Approvals, Transfers and Marketplace pages, Playwright E2E with PAYMENTS_MODE guard, axe checks, Lighthouse scores.
+
+## Phase 08 — Push backend (part 1)
+
+- **Date:** 2026-12-05
+- **Branch:** `phase/08-push-backend`
+- **Done:** `push_tokens` table with RLS (owner-only), Expo push delivery with DeviceNotRegistered cleanup, pushes on every new approval (purchase and transfer). Push is best-effort and never fails the approval.
+- **Still open for Phase 8:** the Expo app itself, the approval deep link screen, haptics, EAS config, and the jest-expo test suite.
+
+## Phase 08 — Expo app (part 2)
+
+- **Date:** 2026-12-05
+- **Branch:** `phase/08b-mobile`
+- **Done:** Expo SDK 58 app (`apps/mobile`): Expo Router with root stack and five-tab bar, approval detail screen wired to the Human API with haptics, push token registration, `agentwallet://approvals/<id>` deep-link parsing, secure-store session, EAS profiles (development, preview, production).
+- **Tests:** 4 jest-expo tests (Human API client, deep links). Typecheck clean.
+- **Still open:** Overview, Transfers, Market, Ledger and Account tab screens; the sign-in flow; `expo-doctor` and `expo export` checks against a simulator; a dev build on a device.
+
+## Phase 09 — MCP server for agents
+
+- **Date:** 2026-12-05
+- **Branch:** `phase/09-mcp`
+- **Done:** `apps/mcp` (stdio, `@modelcontextprotocol/sdk` 1.32, Zod schemas). Seven tools with agent-facing descriptions. Money calls send `Idempotency-Key`. A 202 reports "awaiting human approval, do not retry". A 403 becomes a plain-language reason. The API key is never logged. Bundled with esbuild to `dist/index.js`. `docs/mcp.md` has the Claude Code and Claude Desktop config.
+- **Tests:** 8 passing (tool behaviour, idempotency, 202 and 403 mapping, input validation, key never in output). Stdio smoke test lists all seven tools.
+- **Still open:** the three-act demo script `scripts/demo-agent.ts`.

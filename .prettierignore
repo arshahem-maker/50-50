@@ -1,0 +1,12 @@
+node_modules
+.next
+dist
+coverage
+pnpm-lock.yaml
+design/
+supabase/migrations
+docs/MASTER_BUILD_PROMPT.md
+docs/decisions/0001-stack-and-versions.md
+CLAUDE.md
+.github/pr-bodies/phase-00.md
+packages/tokens/src/tokens.css

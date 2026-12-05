@@ -1,0 +1,150 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+
+  typecheck:
+    name: typecheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+
+  unit:
+    name: unit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+
+  db:
+    name: db
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 3.1.0
+      - run: pnpm install --frozen-lockfile
+      - name: Start local Supabase
+        run: supabase start
+      - name: Reset database from migrations and seed
+        run: supabase db reset
+      - name: pgTAP tests
+        run: supabase test db
+      - name: Concurrency smoke test
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client >/dev/null
+          ./supabase/tests/concurrency.sh
+      - name: Generated types are up to date
+        run: |
+          pnpm gen:types
+          git diff --exit-code packages/supabase/src/database.types.ts
+
+  functions:
+    name: functions
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 3.1.0
+      - run: pnpm install --frozen-lockfile
+      - name: Vendored core matches packages/core
+        run: |
+          pnpm sync:core
+          git diff --exit-code supabase/functions/_core
+      - name: Start local Supabase and serve functions
+        env:
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+        run: |
+          supabase start
+          supabase db reset
+          printf 'STRIPE_SECRET_KEY=%s\n' "$STRIPE_SECRET_KEY" > supabase/.env
+          nohup supabase functions serve --env-file supabase/.env > functions.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf -X OPTIONS http://127.0.0.1:54321/functions/v1/risk-score -o /dev/null && break; sleep 2; done
+      - name: Unit tests
+        run: pnpm test:functions
+      - name: Integration tests
+        run: |
+          ANON=$(supabase status -o env | grep '^ANON_KEY' | cut -d'"' -f2)
+          SERVICE=$(supabase status -o env | grep '^SERVICE_ROLE_KEY' | cut -d'"' -f2)
+          AW_INTEGRATION=1 AW_ANON_KEY=$ANON AW_SERVICE_KEY=$SERVICE deno test --allow-net --allow-env --allow-read --config supabase/functions/deno.json supabase/functions/tests/
+      - name: Show function logs on failure
+        if: failure()
+        run: tail -200 functions.log
+
+  secrets:
+    name: secrets
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build the web app with public configuration only
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci
+          NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: pk_test_ci
+          NEXT_PUBLIC_FUNCTIONS_URL: https://example.supabase.co/functions/v1
+        run: pnpm --filter @agent-wallet/web build
+      - name: No server secrets in the browser bundle
+        run: |
+          if grep -rIlE "service_role|SUPABASE_SERVICE_ROLE|sk_live_|sk_test_|rk_test_|rk_live_|whsec_|TOPUP_RUNNER_SECRET" apps/web/.next/static; then
+            echo "Secret-like string found in the client bundle"; exit 1
+          fi
+          echo "client bundle clean"
