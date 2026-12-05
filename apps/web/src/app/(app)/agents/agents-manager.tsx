@@ -100,7 +100,7 @@ export function AgentsManager({ initial }: { initial: AgentRow[] }) {
             <Card className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <p className="font-medium">{a.name}</p>
-                <p className="text-xs text-dim">
+                <p className="text-xs text-muted">
                   Last seen{' '}
                   {a.last_seen_at ? new Date(a.last_seen_at).toLocaleString('en-IE') : 'never'}
                 </p>

@@ -70,7 +70,7 @@ export default async function LedgerPage({ searchParams }: { searchParams: Promi
             <tbody>
               {page.map((r) => (
                 <tr key={r.id} className="border-t border-line">
-                  <td className="p-3 font-mono text-dim">
+                  <td className="p-3 font-mono text-muted">
                     {new Date(r.created_at).toLocaleString('en-IE')}
                   </td>
                   <td className="p-3">{r.request_text || r.kind}</td>
@@ -83,7 +83,7 @@ export default async function LedgerPage({ searchParams }: { searchParams: Promi
                       {r.decision}
                     </Pill>
                     {(r.reason_codes ?? []).slice(0, 2).map((code: string) => (
-                      <span key={code} className="ml-1 text-xs text-dim">
+                      <span key={code} className="ml-1 text-xs text-muted">
                         {REASON_LABEL[code] ?? code}
                       </span>
                     ))}
