@@ -201,3 +201,12 @@ MIT. See [LICENSE](LICENSE).
 - [Security](docs/security.md)
 - [Runbooks](docs/runbooks/)
 - [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
+
+## Fraud & Risk
+
+`/fraud-risk` shows how each purchase and transfer was scored: the risk service status, the decision mix, the most
+common reasons, and recent checks. The page reads the signed-in user's rows directly, and the risk model is never
+called from the browser. Probes (Test connection) are recorded separately and excluded from the activity figures.
+
+Without a connected remote model, scoring uses built-in rules and the page says so. To connect the remote model,
+follow [docs/runbooks/fraud-risk-checkout-guard.md](docs/runbooks/fraud-risk-checkout-guard.md).

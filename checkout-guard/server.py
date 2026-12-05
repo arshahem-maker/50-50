@@ -11,6 +11,7 @@ except ImportError:
 from flask import Flask, jsonify, render_template, request
 from werkzeug.exceptions import HTTPException
 
+import hmac
 import time
 
 import bank_import
@@ -25,11 +26,41 @@ engine = Engine()
 obp = OBPClient()
 
 
+LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
+
+
+def allowed_origins() -> set:
+    """Browser origins allowed to call this service. Empty by default: the risk API is called server to server."""
+    return {o.strip() for o in os.getenv("CORS_ALLOW_ORIGINS", "").split(",") if o.strip()}
+
+
+def refuse_unsafe_start(host: str, token: str) -> str | None:
+    """Returns a reason to refuse starting, or None. A reachable host without a token would accept anyone."""
+    if host not in LOOPBACK_HOSTS and not token:
+        return f"HOST={host} is not loopback, so RISK_MODEL_TOKEN must be set"
+    return None
+
+
+def token_matches(header_value: str, token: str) -> bool:
+    """Constant-time comparison of the bearer header against the expected value."""
+    return hmac.compare_digest(header_value.encode(), f"Bearer {token}".encode())
+
+
 @app.after_request
-def cors(resp):  # lets your website call this API from another origin during the hackathon
-    resp.headers["Access-Control-Allow-Origin"] = "*"
-    resp.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization"
-    resp.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
+def cors(resp):
+    origin = request.headers.get("Origin", "")
+    if origin and origin in allowed_origins():
+        resp.headers["Access-Control-Allow-Origin"] = origin
+        resp.headers["Vary"] = "Origin"
+        resp.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization"
+        resp.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
+    return resp
+
+
+@app.get("/health")
+def health():
+    resp = jsonify(status="ok", model="lgbm+personal", version=risk_api.MODEL_VERSION)
+    resp.headers["Cache-Control"] = "no-store"
     return resp
 
 
@@ -188,7 +219,7 @@ def payment_complete(oid):
 @app.post("/risk/score")
 def risk_score():
     token = os.getenv("RISK_MODEL_TOKEN", "")
-    if token and request.headers.get("Authorization", "") != f"Bearer {token}":
+    if token and not token_matches(request.headers.get("Authorization", ""), token):
         return jsonify(error="unauthorized"), 401
     t0 = time.perf_counter()
     result = risk_api.score(engine, request.get_json(silent=True) or {})
@@ -208,6 +239,11 @@ def reset():
     engine.reset()
     return ok()
 
+
+_refusal = refuse_unsafe_start(os.getenv("HOST", "127.0.0.1"), os.getenv("RISK_MODEL_TOKEN", ""))
+# Applies on import too, so gunicorn (which imports this module) refuses the same way.
+if _refusal is not None:
+    raise SystemExit(f"refusing to start: {_refusal}")
 
 if __name__ == "__main__":
     port = int(os.getenv("PORT", "8000"))

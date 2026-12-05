@@ -12,7 +12,10 @@ import { optionalEnv } from './env.ts';
 export const RISK_TIMEOUT_MS = 1500;
 
 export interface RiskAssessment extends RiskStubResult {
+  /** `fallback` is the fail-closed path. It is recorded as `fail_closed` (see risk-record.ts). */
   source: 'stub' | 'remote' | 'fallback';
+  /** Wall-clock time spent in the scoring call, in milliseconds. */
+  latencyMs: number;
 }
 
 /**
@@ -24,9 +27,11 @@ export async function scoreRisk(
   request: RiskRequest,
   fetchImpl: typeof fetch = fetch,
 ): Promise<RiskAssessment> {
+  const started = performance.now();
+  const elapsed = () => Math.round(performance.now() - started);
   const url = optionalEnv('RISK_MODEL_URL');
   if (url === undefined) {
-    return { ...rulesStubScore(request), source: 'stub' };
+    return { ...rulesStubScore(request), source: 'stub', latencyMs: elapsed() };
   }
 
   try {
@@ -46,6 +51,7 @@ export async function scoreRisk(
       reasons: parsed.reasons,
       modelVersion: parsed.modelVersion,
       source: 'remote',
+      latencyMs: elapsed(),
     };
   } catch (err) {
     log('warn', 'risk.fallback', { reason: err instanceof Error ? err.message : String(err) });
@@ -56,6 +62,7 @@ export async function scoreRisk(
       reasons,
       modelVersion: 'fail-closed',
       source: 'fallback',
+      latencyMs: elapsed(),
     };
   }
 }

@@ -560,6 +560,113 @@ export type Database = {
           },
         ];
       };
+      risk_checks: {
+        Row: {
+          action: string;
+          agent_id: string | null;
+          amount_cents: number;
+          approval_id: string | null;
+          counterparty_user_id: string | null;
+          created_at: string;
+          currency: string;
+          decision: string;
+          id: string;
+          is_probe: boolean;
+          latency_ms: number | null;
+          ledger_entry_id: string | null;
+          merchant_id: string | null;
+          model_version: string;
+          reason_codes: string[];
+          score: number;
+          source: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: string;
+          agent_id?: string | null;
+          amount_cents: number;
+          approval_id?: string | null;
+          counterparty_user_id?: string | null;
+          created_at?: string;
+          currency?: string;
+          decision: string;
+          id?: string;
+          is_probe?: boolean;
+          latency_ms?: number | null;
+          ledger_entry_id?: string | null;
+          merchant_id?: string | null;
+          model_version: string;
+          reason_codes?: string[];
+          score: number;
+          source: string;
+          user_id: string;
+        };
+        Update: {
+          action?: string;
+          agent_id?: string | null;
+          amount_cents?: number;
+          approval_id?: string | null;
+          counterparty_user_id?: string | null;
+          created_at?: string;
+          currency?: string;
+          decision?: string;
+          id?: string;
+          is_probe?: boolean;
+          latency_ms?: number | null;
+          ledger_entry_id?: string | null;
+          merchant_id?: string | null;
+          model_version?: string;
+          reason_codes?: string[];
+          score?: number;
+          source?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'risk_checks_agent_id_fkey';
+            columns: ['agent_id'];
+            isOneToOne: false;
+            referencedRelation: 'agents';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'risk_checks_approval_id_fkey';
+            columns: ['approval_id'];
+            isOneToOne: false;
+            referencedRelation: 'approvals';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'risk_checks_counterparty_user_id_fkey';
+            columns: ['counterparty_user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'risk_checks_ledger_entry_id_fkey';
+            columns: ['ledger_entry_id'];
+            isOneToOne: false;
+            referencedRelation: 'ledger_entries';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'risk_checks_merchant_id_fkey';
+            columns: ['merchant_id'];
+            isOneToOne: false;
+            referencedRelation: 'merchants';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'risk_checks_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       spend_limits: {
         Row: {
           created_at: string;
@@ -738,6 +845,26 @@ export type Database = {
       };
       daily_spent: { Args: { p_user: string }; Returns: number };
       kill_switch: { Args: { p_revoke_keys?: boolean; p_user: string }; Returns: undefined };
+      record_risk_check: {
+        Args: {
+          p_action: string;
+          p_agent: string;
+          p_amount: number;
+          p_approval: string;
+          p_counterparty: string;
+          p_decision: string;
+          p_is_probe: boolean;
+          p_latency_ms: number;
+          p_ledger_entry: string;
+          p_merchant: string;
+          p_model_version: string;
+          p_reasons: string[];
+          p_score: number;
+          p_source: string;
+          p_user: string;
+        };
+        Returns: string;
+      };
       revoke_agent: { Args: { p_agent: string; p_owner: string }; Returns: undefined };
       wallet_purchase: {
         Args: {

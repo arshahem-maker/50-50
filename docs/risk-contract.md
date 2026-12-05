@@ -72,3 +72,20 @@ Scores are clamped to 1 and rounded to three decimals.
 2. Respond within 1.5 s. Respond with the response shape above.
 3. Return a stable `modelVersion` so decisions can be audited.
 4. Your model may ignore the optional `context` and `recent.count10min` fields.
+
+## Recording and audit
+
+Every real risk evaluation that precedes a tier decision (purchase and transfer paths in `agent-api`) writes one
+row to `public.risk_checks`, through the service-role function `record_risk_check`. Recording is best effort:
+a failure is logged and never changes the payment outcome.
+
+Stored per check: action, amount, merchant or counterparty, score, reason codes, model version, source
+(`remote`, `stub`, `fail_closed`), latency, tier decision, and the probe flag. The internal `fallback` source is
+recorded as `fail_closed`. Links to the ledger entry or approval are not yet set on the audit row.
+
+Clients read only their own rows, through `GET /risk/summary`, `GET /risk/checks` and `GET /risk/status` on the
+Human API. The browser never calls the model service.
+
+Probes (`POST /risk/probe`) score a fixed synthetic request, are recorded with `is_probe = true`, are excluded from
+every summary and list, and are limited to one per 30 seconds per user. They do not influence any tier, approval
+or ledger entry. The contract itself is unchanged.
