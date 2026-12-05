@@ -75,3 +75,11 @@ One entry per phase. Newest entries go at the bottom.
 - **Purchase path:** SPT, verified live (ADR 0003).
 - **Tests:** 35 Deno unit tests, including the SPT/fallback decision, live-key refusal and webhook signatures. Integration suite passes against the local stack with real test-mode charges.
 - **Deferred:** the SEPA onboarding (`setup-intent` / `confirm-funding`) needs a browser flow in the web app (Phase 7). The API route is live. The scheduled top-up cron job is set up on the remote project in the deploy step.
+
+## Phase 06 — Web app foundation
+
+- **Date:** 2026-12-05
+- **Branch:** `phase/06-web-foundation`
+- **Contents:** Next.js 16.5 app in `apps/web` (App Router, `src/`), Tailwind v4 theme from the design tokens, Space Grotesk and JetBrains Mono via `next/font`, UI components (Button, Card, Pill, Stat, Meter, Icon), sidebar shell (wraps below 900px), `/login` placeholder, auth middleware, placeholder Overview.
+- **Tests:** 8 passing (Vitest + Testing Library, jsdom). `pnpm --filter @agent-wallet/web build` succeeds.
+- **Deferred to Phase 7:** the data layer, the rest of the components, real auth actions, onboarding redirect, the realtime feeds.
