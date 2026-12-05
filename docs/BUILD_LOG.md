@@ -6,7 +6,7 @@ One entry per phase. Newest entries go at the bottom.
 
 - **Date:** 2026-12-05
 - **Branch:** `phase/00-preflight`
-- **PR:** pending (see `.github/pr-bodies/phase-00.md`)
+- **PR:** [#2](https://github.com/arshahem-maker/50-50/pull/2), squash-merged
 - **Design PR #1** (`design/v1`) merged as squash commit; `design/v1/index.html` is on `main`.
 - **Supabase:** `Zeta` (`vsufuxdfbspvqfdfmcpz`, us-west-2, `ACTIVE_HEALTHY`) confirmed present and **not touched**. Org `arshahem-maker's Org` is on the `free` plan (2 active projects max), so one more project (`agent-wallet`) is allowed.
 - **Vercel:** MCP authenticated as `arshahem-maker`, team `arshahem-maker` (`team_okhEG8VwJpgHOMBYACzZGzsi`), hobby plan.
@@ -15,12 +15,12 @@ One entry per phase. Newest entries go at the bottom.
 
 ### Missing prerequisites (blocking later phases, not this one)
 
-| Item | Needed in | Status |
-|---|---|---|
-| Docker Desktop running (`docker info`) | Phase 2 (local Supabase, DB tests) | Not running |
-| Deno 2 (`deno --version`) | Phase 4 (Edge Function tests) | Not installed |
-| Stripe **test** keys (`sk_test_`, `pk_test_`) | Phase 5 | Not provided |
-| Optional: Sentry, PostHog accounts | Phase 10 | Not checked |
+| Item                                          | Needed in                          | Status        |
+| --------------------------------------------- | ---------------------------------- | ------------- |
+| Docker Desktop running (`docker info`)        | Phase 2 (local Supabase, DB tests) | Not running   |
+| Deno 2 (`deno --version`)                     | Phase 4 (Edge Function tests)      | Not installed |
+| Stripe **test** keys (`sk_test_`, `pk_test_`) | Phase 5                            | Not provided  |
+| Optional: Sentry, PostHog accounts            | Phase 10                           | Not checked   |
 
 ### Skipped / deferred
 

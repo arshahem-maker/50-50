@@ -1,0 +1,32 @@
+{
+  "name": "agent-wallet",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Agent Wallet: humans connect a bank once; AI agents buy and transfer within platform-enforced limits.",
+  "license": "MIT",
+  "packageManager": "pnpm@12.26.0",
+  "engines": {
+    "node": ">=22.0.0",
+    "pnpm": ">=9.0.0"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "test:db": "supabase test db",
+    "test:functions": "turbo run test:functions",
+    "test:e2e": "turbo run test:e2e",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "gen:types": "supabase gen types typescript --local > packages/supabase/src/database.types.ts",
+    "db:reset": "supabase db reset"
+  },
+  "devDependencies": {
+    "@agent-wallet/config": "workspace:*",
+    "prettier": "^3.10.2",
+    "turbo": "^2.11.13",
+    "typescript": "5.9.3"
+  }
+}

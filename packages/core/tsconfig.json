@@ -1,0 +1,5 @@
+{
+  "extends": "@agent-wallet/config/tsconfig.base.json",
+  "compilerOptions": { "types": ["node"], "rootDir": "." },
+  "include": ["src/**/*.ts", "vitest.config.ts", "eslint.config.mjs"]
+}

@@ -1,0 +1,21 @@
+/* Generated from src/tokens.ts. Do not edit by hand; run `pnpm --filter @agent-wallet/tokens gen:css`. */
+:root {
+  --color-bg: #05070E;
+  --color-panel: #0A0F1D;
+  --color-panel2: #0E1426;
+  --color-line: #18203A;
+  --color-text: #E8EEF8;
+  --color-muted: #8C98AE;
+  --color-dim: #5D6982;
+  --color-cyan: #3EE6FF;
+  --color-violet: #8B7BFF;
+  --color-mint: #5EF2C0;
+  --color-amber: #FFC46B;
+  --color-coral: #FF8A5B;
+  --radius-card: 18px;
+  --radius-control: 12px;
+  --radius-pill: 999px;
+  --font-sans: "Space Grotesk";
+  --font-mono: "JetBrains Mono";
+  --layout-touch-target: 44px;
+}
