@@ -19,13 +19,18 @@ export function ApprovalsList({ initial }: { initial: ApprovalView[] }) {
   useRealtimeApprovals(onInsert, onUpdate);
 
   if (items.length === 0) {
-    return <Card>Nothing waiting for you. Approvals appear here when an agent needs a decision.</Card>;
+    return (
+      <Card>Nothing waiting for you. Approvals appear here when an agent needs a decision.</Card>
+    );
   }
   return (
     <ul className="flex flex-col gap-4" aria-label="Pending approvals" aria-live="polite">
       {items.map((a) => (
         <li key={a.id}>
-          <ApprovalCard approval={a} onDone={(id) => setItems((prev) => prev.filter((p) => p.id !== id))} />
+          <ApprovalCard
+            approval={a}
+            onDone={(id) => setItems((prev) => prev.filter((p) => p.id !== id))}
+          />
         </li>
       ))}
     </ul>
