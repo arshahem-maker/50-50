@@ -121,3 +121,18 @@ One entry per phase. Newest entries go at the bottom.
 - **Branch:** `feat/mobile-signin-overview`
 - **Done:** email one-time-code sign-in (`/login`), session stored in the device secure store, Overview reads the signed-in user's balance and pending top-ups through RLS.
 - **Gaps:** Ledger, Transfers, Market and Account tabs are still placeholders.
+
+## Phase 12 — Lint Fixes & System Audit
+
+- **Date:** 2026-12-05
+- **Branch:** `phase/12-lint-fixes`
+- **PR:** [#39](https://github.com/arshahem-maker/50-50/pull/39), pending merge
+- **Audit completed by:** Background agent (140k tokens)
+  - Fixed 4 ESLint violations in mobile app (floating promise, unnecessary mutations, type conversions)
+  - Verified: Lint, typecheck, test, build all PASS
+  - Critical flows wired: agent-api, human-api, MCP server, web routes
+- **Status:** Ready for security audit (PR 2) — RLS policies, Stripe key safety, SECURITY DEFINER authorization
+- **Recommended next PRs:**
+  1. Security audit: RLS, keys, DEFINER functions
+  2. API contract audit: 15 endpoints vs openapi.yaml + error codes
+  3. Financial correctness: ledger arithmetic, daily cap, mandate scoping

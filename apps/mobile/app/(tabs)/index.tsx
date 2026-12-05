@@ -1,9 +1,9 @@
+import { formatEUR } from '@agent-wallet/core';
+import { colors } from '@agent-wallet/tokens';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
-import { colors } from '@agent-wallet/tokens';
-import { formatEUR } from '@agent-wallet/core';
 
 import { supabase } from '@/src/supabase';
 
@@ -17,21 +17,22 @@ export default function OverviewScreen() {
   const [balance, setBalance] = useState<Balance | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const cancelledRef = useRef(false);
+
   useEffect(() => {
-    let cancelled = false;
-    (async () => {
+    void (async () => {
       const { data: session } = await supabase().auth.getSession();
       if (!session.session) {
         router.replace('/login');
         return;
       }
       const { data, error: err } = await supabase().from('wallets').select('balance_cents, pending_cents').maybeSingle();
-      if (cancelled) return;
+      if (cancelledRef.current) return;
       if (err) setError(err.message);
-      else setBalance(data as Balance | null);
+      else setBalance(data);
     })();
     return () => {
-      cancelled = true;
+      cancelledRef.current = true;
     };
   }, []);
 
@@ -40,9 +41,9 @@ export default function OverviewScreen() {
       <View style={{ borderRadius: 18, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.panel, padding: 16 }}>
         <Text style={{ color: colors.muted }}>Available balance</Text>
         <Text style={{ color: colors.text, fontSize: 32, marginTop: 6 }}>
-          {balance ? formatEUR(Number(balance.balance_cents), 'en-IE') : error ?? '…'}
+          {balance ? formatEUR(balance.balance_cents, 'en-IE') : error ?? '…'}
         </Text>
-        {balance && <Text style={{ color: colors.muted, marginTop: 6 }}>Pending top-ups: {formatEUR(Number(balance.pending_cents), 'en-IE')}</Text>}
+        {balance && <Text style={{ color: colors.muted, marginTop: 6 }}>Pending top-ups: {formatEUR(balance.pending_cents, 'en-IE')}</Text>}
       </View>
     </ScrollView>
   );
