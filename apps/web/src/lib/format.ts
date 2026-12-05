@@ -3,6 +3,12 @@ import { formatEUR } from '@agent-wallet/core';
 /** Money is always shown from integer cents. Italian formatting is used for the Italian-market locale. */
 export const eur = (cents: number) => formatEUR(cents, 'en-IE');
 
+/**
+ * Ledger amounts are signed: purchases and transfers out are stored as negative cents.
+ * formatEUR only accepts non-negative cents, so format the magnitude and add a minus sign.
+ */
+export const eurSigned = (cents: number) => (cents < 0 ? `\u2212${eur(-cents)}` : eur(cents));
+
 export const DECISION_TONE = {
   silent: 'mint',
   one_tap: 'amber',

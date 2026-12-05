@@ -1,6 +1,6 @@
 import { Card, Meter, Pill, Stat } from '@/components/ui';
 import { DemoButton } from '@/components/demo-button';
-import { DECISION_TONE, REASON_LABEL, eur } from '@/lib/format';
+import { DECISION_TONE, REASON_LABEL, eur, eurSigned } from '@/lib/format';
 import { createServerSupabase } from '@/lib/supabase-server';
 import { signOut } from '@/app/demo-actions';
 import { VIEW_COOKIE, parseView } from '@/components/shell/nav';
@@ -180,7 +180,7 @@ export default async function OverviewPage() {
                   <Pill tone={DECISION_TONE[r.decision as keyof typeof DECISION_TONE] ?? 'muted'}>
                     {r.decision}
                   </Pill>
-                  <span className="font-mono">{eur(Number(r.amount_cents))}</span>
+                  <span className="font-mono">{eurSigned(Number(r.amount_cents))}</span>
                 </span>
               </li>
             ))}

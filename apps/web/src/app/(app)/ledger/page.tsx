@@ -1,6 +1,6 @@
 import { createServerSupabase } from '@/lib/supabase-server';
 import { Card, Pill } from '@/components/ui';
-import { DECISION_TONE, REASON_LABEL, eur } from '@/lib/format';
+import { DECISION_TONE, REASON_LABEL, eurSigned } from '@/lib/format';
 
 const KINDS = ['all', 'purchase', 'transfer_out', 'transfer_in', 'topup'] as const;
 type Searchable = { kind?: string; decision?: string; cursor?: string };
@@ -91,7 +91,7 @@ export default async function LedgerPage({ searchParams }: { searchParams: Promi
                   <td
                     className={`p-3 text-right font-mono ${r.amount_cents < 0 ? 'text-text' : 'text-mint'}`}
                   >
-                    {eur(r.amount_cents)}
+                    {eurSigned(Number(r.amount_cents))}
                   </td>
                 </tr>
               ))}
