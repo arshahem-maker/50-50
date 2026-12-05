@@ -9,7 +9,13 @@ test('login page renders and passes the accessibility gate', async ({ page }) =>
   await expectNoSeriousA11y(page);
 });
 
-test('protected routes redirect to login without a session', async ({ page }) => {
-  await page.goto('/ledger');
-  await expect(page).toHaveURL(/\/login/);
+test('the site is public: root lands on the overview without a session', async ({ page }) => {
+  await page.goto('/');
+  await expect(page).toHaveURL(/\/overview$/);
+  await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
+});
+
+test('overview passes the accessibility gate', async ({ page }) => {
+  await page.goto('/overview');
+  await expectNoSeriousA11y(page);
 });

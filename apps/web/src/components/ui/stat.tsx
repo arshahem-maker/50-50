@@ -3,7 +3,7 @@ export function Stat({ label, value, hint }: { label: string; value: string; hin
     <div className="rounded-card border border-line bg-panel p-4">
       <p className="text-sm text-muted">{label}</p>
       <p className="mt-1 font-mono text-2xl text-text">{value}</p>
-      {hint !== undefined && <p className="mt-1 text-xs text-dim">{hint}</p>}
+      {hint !== undefined && <p className="mt-1 text-xs text-muted">{hint}</p>}
     </div>
   );
 }
