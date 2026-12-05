@@ -157,3 +157,14 @@ One entry per phase. Newest entries go at the bottom.
 - **Fixed:** idempotency keys were global (PK on key only), so one tenant's key could return another tenant's ledger id. Keys are now scoped `owner:key` in agent-api and human-api.
 - **Deploy note:** keys stored before this change are unscoped. A retry of a pre-deploy request is treated as new and can execute again. Window is the key retention period; no DB backfill was done.
 - **Still open from the audit:** F2 approval inserted before its idempotency row (agent-api); F4 Stripe charge key reuse after a refunded debit; F6 direct money-table writes from Edge Functions (needs RPCs); F7 top-up charges before the pending row, and non-atomic cap check; webhook `settle` silently no-ops on unknown refs.
+
+## Phase 15 — Remaining audit findings
+
+- **Date:** 2026-12-05
+- **Branch:** `fix/audit-open-items`
+- **Fixed:** F2 one-tap approvals claim the idempotency key before writing the approval. F4 failed debits tombstone the key after a successful refund, and purchases refuse keys tied to unfinished or failed attempts before charging. Refund errors no longer hide the original failure. F6 blocked attempts, mandate creation and agent revocation are functions, not direct writes. F7 top-ups reserve under the lock before charging, cap checks are atomic, and unknown webhook references are retried. Webhook settle for an unknown reference now raises and is retried.
+- **Migration:** `20261205000011_audit_followups.sql`. Also widens the ledger guard to allow attaching a reference to a reserved top-up, and only that.
+- **Tests:** pgTAP 67/67 (new `04_topup_and_agent_functions.test.sql`, 7 tests). Typecheck, lint, unit, Deno shared tests and Deno type-checks for all five functions pass.
+- **Not verified live:** concurrent top-ups, approval-race and webhook-failure cases need the live stack. Covered by reasoning and unit tests only.
+- **Not changed:** leaked-password protection is a dashboard setting on Auth. The advisor still reports it.
+- **Decisions:** ADR 0009.

@@ -704,8 +704,35 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      agent_create_mandate: {
+        Args: {
+          p_agent: string;
+          p_category: string;
+          p_expires: string;
+          p_intent: string;
+          p_max: number;
+          p_merchant: string;
+          p_user: string;
+        };
+        Returns: string;
+      };
+      agent_record_blocked: {
+        Args: {
+          p_agent: string;
+          p_amount: number;
+          p_kind: string;
+          p_label: string;
+          p_mandate: string;
+          p_reasons: string[];
+          p_request: string;
+          p_risk: number;
+          p_user: string;
+        };
+        Returns: undefined;
+      };
       daily_spent: { Args: { p_user: string }; Returns: number };
       kill_switch: { Args: { p_revoke_keys?: boolean; p_user: string }; Returns: undefined };
+      revoke_agent: { Args: { p_agent: string; p_owner: string }; Returns: undefined };
       wallet_purchase: {
         Args: {
           p_agent: string;
@@ -722,8 +749,23 @@ export type Database = {
         };
         Returns: string;
       };
+      wallet_topup_attach_ref: {
+        Args: { p_ledger: string; p_stripe_ref: string };
+        Returns: undefined;
+      };
+      wallet_topup_cancel: { Args: { p_ledger: string }; Returns: undefined };
       wallet_topup_pending: {
         Args: { p_amount: number; p_stripe_ref: string; p_user: string };
+        Returns: string;
+      };
+      wallet_topup_reserve: {
+        Args: {
+          p_amount: number;
+          p_day_start: string;
+          p_max_per_day: number;
+          p_unsettled_cap: number;
+          p_user: string;
+        };
         Returns: string;
       };
       wallet_topup_settle: {

@@ -140,11 +140,45 @@ function uniqueReasons(...lists: string[][]): ReasonCode[] {
 
 /** Records a blocked attempt for the audit trail. Status 'failed' keeps it out of the daily spend total. */
 async function recordBlocked(admin: Admin, row: Record<string, unknown>): Promise<void> {
-  const { error } = await admin
-    .from('ledger_entries')
-    .insert({ ...row, decision: 'blocked', status: 'failed' });
+  const { error } = await admin.rpc('agent_record_blocked', {
+    p_user: row.user_id,
+    p_agent: row.agent_id,
+    p_kind: row.kind,
+    p_amount: row.amount_cents,
+    p_label: row.counterparty_label,
+    p_mandate: row.mandate_id ?? null,
+    p_request: row.request_text,
+    p_risk: row.risk_score,
+    p_reasons: row.reason_codes,
+  });
   if (error !== null) {
     log('error', 'ledger.blocked_insert_failed', { message: error.message });
+  }
+}
+
+/** Reserves an idempotency key before a multi-step write. A second caller gets a conflict instead of a second write. */
+async function claimKey(admin: Admin, key: string, agentId: string, hash: string): Promise<void> {
+  const { error } = await admin
+    .from('idempotency_keys')
+    .insert({ key, agent_id: agentId, response: { pending: true }, request_hash: hash });
+  if (error !== null) {
+    if (error.code === '23505') {
+      throw new AgentWalletError(
+        'IDEMPOTENCY_CONFLICT',
+        'Idempotency-Key is already in use; wait for the first request or use a new key',
+      );
+    }
+    throw new Error(`idempotency claim: ${error.message}`);
+  }
+}
+
+/** Releases a claim when the guarded step fails, so the caller can retry with the same key. */
+async function withClaimRelease<T>(admin: Admin, key: string, fn: () => Promise<T>): Promise<T> {
+  try {
+    return await fn();
+  } catch (err) {
+    await admin.from('idempotency_keys').delete().eq('key', key);
+    throw err;
   }
 }
 
@@ -161,6 +195,18 @@ async function replayIfKnown(admin: Admin, key: string, agentId: string, hash: s
     throw new AgentWalletError(
       'IDEMPOTENCY_CONFLICT',
       'Idempotency-Key was already used with a different request',
+    );
+  }
+  if (data.response.pending === true) {
+    throw new AgentWalletError(
+      'IDEMPOTENCY_CONFLICT',
+      'The first request with this key is still in progress',
+    );
+  }
+  if (data.response.failed === true) {
+    throw new AgentWalletError(
+      'IDEMPOTENCY_CONFLICT',
+      'The previous attempt with this key failed; use a new key',
     );
   }
   if (data.response.ledger_id !== undefined) {
@@ -270,40 +316,41 @@ async function purchase(admin: Admin, ctx: AgentContext, req: Request): Promise<
   }
 
   if (decision.tier === 'one_tap') {
-    const approval = must<{ id: string }>(
-      await admin
-        .from('approvals')
-        .insert({
-          user_id: ctx.ownerId,
-          agent_id: ctx.agentId,
-          action: {
-            type: 'purchase',
-            mandateId: body.mandateId,
-            offerId: body.offerId,
-            amountCents: amount,
-            merchantName: merchant.name,
-          },
-          reason_codes: reasons,
-          risk_score: risk.score,
-        })
-        .select('id')
-        .single(),
-      'approval insert',
-    );
-    const { error } = await admin.from('idempotency_keys').insert({
-      key,
-      agent_id: ctx.agentId,
-      response: { approval_id: approval.id },
-      request_hash: hash,
+    await claimKey(admin, key, ctx.agentId, hash);
+    return withClaimRelease(admin, key, async () => {
+      const approval = must<{ id: string }>(
+        await admin
+          .from('approvals')
+          .insert({
+            user_id: ctx.ownerId,
+            agent_id: ctx.agentId,
+            action: {
+              type: 'purchase',
+              mandateId: body.mandateId,
+              offerId: body.offerId,
+              amountCents: amount,
+              merchantName: merchant.name,
+            },
+            reason_codes: reasons,
+            risk_score: risk.score,
+          })
+          .select('id')
+          .single(),
+        'approval insert',
+      );
+      const { error } = await admin
+        .from('idempotency_keys')
+        .update({ response: { approval_id: approval.id } })
+        .eq('key', key);
+      if (error !== null) throw new Error(`idempotency update: ${error.message}`);
+      await notifyApproval(
+        admin,
+        ctx.ownerId,
+        approval.id,
+        `${merchant.name} · ${(amount / 100).toFixed(2)} EUR`,
+      );
+      return json({ approvalId: approval.id, status: 'pending', reasons }, 202);
     });
-    if (error !== null) throw new Error(`idempotency insert: ${error.message}`);
-    await notifyApproval(
-      admin,
-      ctx.ownerId,
-      approval.id,
-      `${merchant.name} · ${(amount / 100).toFixed(2)} EUR`,
-    );
-    return json({ approvalId: approval.id, status: 'pending', reasons }, 202);
   }
 
   const result = await executePurchase(admin, stripeClient(), {
@@ -402,40 +449,41 @@ async function transfer(admin: Admin, ctx: AgentContext, req: Request): Promise<
   }
 
   if (decision.tier === 'one_tap') {
-    const approval = must<{ id: string }>(
-      await admin
-        .from('approvals')
-        .insert({
-          user_id: ctx.ownerId,
-          agent_id: ctx.agentId,
-          action: {
-            type: 'transfer',
-            toUserId: target.id,
-            toHandle: target.handle,
-            amountCents: amount,
-            memo: body.memo,
-          },
-          reason_codes: reasons,
-          risk_score: risk.score,
-        })
-        .select('id')
-        .single(),
-      'approval insert',
-    );
-    const { error } = await admin.from('idempotency_keys').insert({
-      key,
-      agent_id: ctx.agentId,
-      response: { approval_id: approval.id },
-      request_hash: hash,
+    await claimKey(admin, key, ctx.agentId, hash);
+    return withClaimRelease(admin, key, async () => {
+      const approval = must<{ id: string }>(
+        await admin
+          .from('approvals')
+          .insert({
+            user_id: ctx.ownerId,
+            agent_id: ctx.agentId,
+            action: {
+              type: 'transfer',
+              toUserId: target.id,
+              toHandle: target.handle,
+              amountCents: amount,
+              memo: body.memo,
+            },
+            reason_codes: reasons,
+            risk_score: risk.score,
+          })
+          .select('id')
+          .single(),
+        'approval insert',
+      );
+      const { error } = await admin
+        .from('idempotency_keys')
+        .update({ response: { approval_id: approval.id } })
+        .eq('key', key);
+      if (error !== null) throw new Error(`idempotency update: ${error.message}`);
+      await notifyApproval(
+        admin,
+        ctx.ownerId,
+        approval.id,
+        `Send ${(amount / 100).toFixed(2)} EUR to @${target.handle}`,
+      );
+      return json({ approvalId: approval.id, status: 'pending', reasons }, 202);
     });
-    if (error !== null) throw new Error(`idempotency insert: ${error.message}`);
-    await notifyApproval(
-      admin,
-      ctx.ownerId,
-      approval.id,
-      `Send ${(amount / 100).toFixed(2)} EUR to @${target.handle}`,
-    );
-    return json({ approvalId: approval.id, status: 'pending', reasons }, 202);
   }
 
   const { data, error } = await admin.rpc('wallet_transfer', {
@@ -496,24 +544,23 @@ async function offers(admin: Admin, ctx: AgentContext, url: URL): Promise<Respon
 async function createMandate(admin: Admin, ctx: AgentContext, req: Request): Promise<Response> {
   const body = CreateMandateRequestSchema.parse(await readJson(req));
   const expiresAt = new Date(Date.now() + body.ttlSeconds * 1000).toISOString();
-  const row = must<{ id: string }>(
-    await admin
-      .from('mandates')
-      .insert({
-        user_id: ctx.ownerId,
-        agent_id: ctx.agentId,
-        intent_text: body.intentText,
-        max_cents: body.maxCents,
-        merchant_id: body.merchantId ?? null,
-        category: body.category ?? null,
-        expires_at: expiresAt,
-      })
-      .select('id')
-      .single(),
-    'mandate insert',
-  );
+  const { data: mandateId, error } = await admin.rpc('agent_create_mandate', {
+    p_user: ctx.ownerId,
+    p_agent: ctx.agentId,
+    p_intent: body.intentText,
+    p_max: body.maxCents,
+    p_merchant: body.merchantId ?? null,
+    p_category: body.category ?? null,
+    p_expires: expiresAt,
+  });
+  if (error !== null) throw mapMoneyError(error);
   return json(
-    { mandateId: row.id, maxCents: body.maxCents, expiresAt, category: body.category ?? null },
+    {
+      mandateId: mandateId as string,
+      maxCents: body.maxCents,
+      expiresAt,
+      category: body.category ?? null,
+    },
     201,
   );
 }
