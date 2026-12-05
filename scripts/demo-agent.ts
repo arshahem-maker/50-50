@@ -51,8 +51,8 @@ const buy = await call(
 );
 console.log(`  -> ${buy.status} ${buy.body.status ?? buy.body.error?.code ?? ''}`);
 
-// Act 2: transfer to maya.r
-say('2', 'Transfer €10.00 to @maya.r');
+// Act 2: transfer to maya.r. A new counterparty needs one-tap approval (201 if already trusted, 202 if new).
+say('2', 'Transfer €10.00 to @maya.r (new counterparty: expect 202 waiting for the owner)');
 const sent = await call(
   'POST',
   '/v1/transfers',
@@ -73,6 +73,6 @@ const blocked = await call(
 );
 console.log(`  -> ${blocked.status} ${blocked.body.error?.code ?? ''}`);
 
-const ok = buy.status === 201 && sent.status === 201 && blocked.status === 403;
-console.log(`\n${ok ? 'PASS' : 'CHECK'}: act 1 silent, act 2 silent, act 3 blocked`);
+const ok = buy.status === 201 && (sent.status === 201 || sent.status === 202) && blocked.status === 403;
+console.log(`\n${ok ? 'PASS' : 'CHECK'}: act 1 silent, act 2 silent or awaiting approval, act 3 blocked`);
 Deno.exit(ok ? 0 : 1);
