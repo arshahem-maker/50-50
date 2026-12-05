@@ -1,8 +1,7 @@
 name: Deploy Supabase
 
+# Manual until the SUPABASE_* secrets are set in the production environment.
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
