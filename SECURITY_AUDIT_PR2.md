@@ -138,3 +138,27 @@ SELECT is(
 4. Deploy review: Check Vercel logs for key leaks
 5. Document findings in this file
 6. Commit as PR 2
+
+---
+
+## Results (static review of migrations and repo, 2026-12-05)
+
+Method: `git grep` over tracked files and migration SQL. No live database query was run in this pass.
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| Money functions revoked from anon/authenticated | PASS | `20261205000003_money_functions.sql` lines 266-272 |
+| Money functions granted to service_role only | PASS | same file, lines 273-278 |
+| RLS enabled on all 14 base tables | PASS | `20261205000004_rls_grants_realtime.sql` loop lines 6-15 |
+| push_tokens and stripe_events RLS + revoke | PASS | `20261205000008`, `20261205000009` |
+| No `sk_live_` key in repo | PASS | `git grep sk_live`: only docs and CI guard mention it |
+| No tracked real env file | PASS | only `checkout-guard/.env.example` tracked |
+| Clients cannot write wallets or ledger_entries | PASS | no INSERT/UPDATE/DELETE grant to authenticated; ledger append-only trigger |
+
+### Findings to track
+
+1. **Client can raise its own spend caps** (medium). `spend_limits` grants UPDATE on `daily_cap_cents` and `silent_cap_cents` to `authenticated`. A hijacked owner session could raise the daily cap. Intended for the owner, but worth an audit log or a cap-increase cooldown. Not fixed in this PR.
+2. **Live DB advisors not re-run here.** Run `get_advisors` against project `agent-wallet` before sign-off.
+3. **Edge Function service-role usage not yet traced.** Next pass: confirm every money call in `agent-api` and `human-api` goes through a SECURITY DEFINER function and never writes tables directly.
+
+Sign-off: security checklist PASS on migrations and repo. Open items above.
