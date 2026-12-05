@@ -3,6 +3,7 @@
 import { MarketplaceBuyRequestSchema } from '@agent-wallet/core';
 
 import { publicConfig } from '@/lib/config';
+import { demoAccess } from '@/lib/demo-agent';
 import { createServerSupabase } from '@/lib/supabase-server';
 
 export interface BuyResult {
@@ -27,17 +28,26 @@ export async function buyWithAgent(offerId: string): Promise<BuyResult> {
   const parsed = MarketplaceBuyRequestSchema.safeParse({ offerId });
   if (!parsed.success) return { status: 'error', message: 'Unknown offer', reasons: [] };
 
-  const key = process.env.AGENT_WALLET_DEMO_API_KEY;
-  if (key === undefined || key === '') {
-    return {
-      status: 'unavailable',
-      message: 'The demo agent is not connected yet (AGENT_WALLET_DEMO_API_KEY is not set).',
-      reasons: [],
-    };
+  // The catalogue is public, but spending from the demo wallet is not: owner only (ADR 0010).
+  const supabase = await createServerSupabase();
+  const { data: auth } = await supabase.auth.getUser();
+  const access = demoAccess({
+    sessionUserId: auth.user?.id ?? null,
+    demoOwnerId: process.env.AGENT_WALLET_DEMO_USER_ID,
+    demoKey: process.env.AGENT_WALLET_DEMO_API_KEY,
+  });
+  if (!access.ok) {
+    const message =
+      access.reason === 'not-configured'
+        ? 'The demo agent is not connected yet.'
+        : access.reason === 'sign-in'
+          ? 'Sign in to buy with your agent.'
+          : 'Only the demo owner can buy with the demo agent.';
+    return { status: access.reason === 'not-configured' ? 'unavailable' : 'error', message, reasons: [] };
   }
+  const key = process.env.AGENT_WALLET_DEMO_API_KEY as string;
 
   // Price and merchant come from the catalogue, never from the browser.
-  const supabase = await createServerSupabase();
   const { data: offer } = await supabase
     .from('offers')
     .select('id, title, price_cents, merchant_id, active')
