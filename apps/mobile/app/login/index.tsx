@@ -1,8 +1,8 @@
+import { colors } from '@agent-wallet/tokens';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
-import { colors } from '@agent-wallet/tokens';
 
 import { supabase } from '@/src/supabase';
 
@@ -16,7 +16,10 @@ export default function LoginScreen() {
   const sendCode = async () => {
     setMessage(null);
     const { error } = await supabase().auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: true } });
-    if (error) return setMessage(error.message);
+    if (error) {
+      setMessage(error.message);
+      return;
+    }
     setSent(true);
     setMessage('Code sent. Check your email.');
   };
@@ -24,7 +27,10 @@ export default function LoginScreen() {
   const verify = async () => {
     setMessage(null);
     const { error } = await supabase().auth.verifyOtp({ email: email.trim(), token: code.trim(), type: 'email' });
-    if (error) return setMessage(error.message);
+    if (error) {
+      setMessage(error.message);
+      return;
+    }
     router.replace('/');
   };
 
