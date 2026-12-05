@@ -50,7 +50,10 @@ export async function executePurchase(
   });
 
   if (error !== null) {
-    log('error', 'purchase.debit_failed_refunding', { stripeRef: charge.stripeRef, message: error.message });
+    log('error', 'purchase.debit_failed_refunding', {
+      stripeRef: charge.stripeRef,
+      message: error.message,
+    });
     await refundCharge(stripe, charge.stripeRef, input.idempotencyKey);
     throw mapMoneyError(error);
   }

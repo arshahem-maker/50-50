@@ -28,7 +28,17 @@ Deno.serve(async (req) => {
 
     const now = new Date();
     const dayKey = startOfRomeDay(now).toISOString().slice(0, 10);
-    const weekdayRome = Number(new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Rome', weekday: 'short' }).format(now) === 'Sun' ? 0 : ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Rome', weekday: 'short' }).format(now)) + 1);
+    const weekdayRome = Number(
+      new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Rome', weekday: 'short' }).format(
+        now,
+      ) === 'Sun'
+        ? 0
+        : ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(
+            new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Rome', weekday: 'short' }).format(
+              now,
+            ),
+          ) + 1,
+    );
 
     const results: Record<string, string> = {};
     for (const row of policies ?? []) {
@@ -40,7 +50,11 @@ Deno.serve(async (req) => {
         unsettledCapCents: Number(row.unsettled_cap_cents),
         weekday: row.weekday,
       };
-      const { data: wallet } = await admin.from('wallets').select('balance_cents').eq('user_id', row.user_id).single();
+      const { data: wallet } = await admin
+        .from('wallets')
+        .select('balance_cents')
+        .eq('user_id', row.user_id)
+        .single();
       const { count: thisWeek } = await admin
         .from('ledger_entries')
         .select('id', { count: 'exact', head: true })
@@ -69,7 +83,10 @@ Deno.serve(async (req) => {
         });
         results[row.user_id] = `created:${r.status}`;
       } catch (err) {
-        log('warn', 'topup.skipped', { userId: row.user_id, message: err instanceof Error ? err.message : String(err) });
+        log('warn', 'topup.skipped', {
+          userId: row.user_id,
+          message: err instanceof Error ? err.message : String(err),
+        });
         results[row.user_id] = 'skipped';
       }
     }

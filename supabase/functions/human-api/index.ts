@@ -190,7 +190,10 @@ async function setupIntent(admin: Admin, userId: string): Promise<Response> {
     .maybeSingle();
   let customerId = existing?.stripe_customer_id as string | undefined;
   if (customerId === undefined) {
-    const customer = await stripe.customers.create({ metadata: { user_id: userId } }, { idempotencyKey: `customer-${userId}` });
+    const customer = await stripe.customers.create(
+      { metadata: { user_id: userId } },
+      { idempotencyKey: `customer-${userId}` },
+    );
     customerId = customer.id;
     const { error } = await admin
       .from('funding_sources')
@@ -219,8 +222,9 @@ async function confirmFunding(admin: Admin, userId: string, req: Request): Promi
   if (si.status !== 'succeeded') {
     throw new AgentWalletError('VALIDATION_FAILED', `Setup intent is ${si.status}`);
   }
-  const customerId = typeof si.customer === 'string' ? si.customer : si.customer?.id ?? '';
-  const pmId = typeof si.payment_method === 'string' ? si.payment_method : si.payment_method?.id ?? '';
+  const customerId = typeof si.customer === 'string' ? si.customer : (si.customer?.id ?? '');
+  const pmId =
+    typeof si.payment_method === 'string' ? si.payment_method : (si.payment_method?.id ?? '');
   const last4 = await sepaLast4(stripe, pmId);
   await activateFunding(admin, userId, customerId, pmId, last4);
   return json({ status: 'active', ibanLast4: last4 });
@@ -229,7 +233,12 @@ async function confirmFunding(admin: Admin, userId: string, req: Request): Promi
 async function manualTopup(admin: Admin, userId: string, req: Request): Promise<Response> {
   const body = ManualTopupRequestSchema.parse(await readJson(req));
   const day = new Date().toISOString().slice(0, 10);
-  const r = await runTopup(admin, stripeClient(), { userId, amountCents: body.amountCents, source: 'manual', dayKey: `${day}-${crypto.randomUUID()}` });
+  const r = await runTopup(admin, stripeClient(), {
+    userId,
+    amountCents: body.amountCents,
+    source: 'manual',
+    dayKey: `${day}-${crypto.randomUUID()}`,
+  });
   return json({ stripeRef: r.stripeRef, status: r.status }, 202);
 }
 
@@ -258,7 +267,8 @@ Deno.serve(async (req) => {
     if (method === 'POST' && route === '/agents') return await createAgent(admin, userId, req);
     if (method === 'POST' && route === '/kill-switch') return await killSwitch(admin, userId, req);
     if (method === 'POST' && route === '/setup-intent') return await setupIntent(admin, userId);
-    if (method === 'POST' && route === '/confirm-funding') return await confirmFunding(admin, userId, req);
+    if (method === 'POST' && route === '/confirm-funding')
+      return await confirmFunding(admin, userId, req);
     if (method === 'POST' && route === '/topup') return await manualTopup(admin, userId, req);
 
     const revoke = /^\/agents\/([^/]+)\/revoke$/.exec(route);

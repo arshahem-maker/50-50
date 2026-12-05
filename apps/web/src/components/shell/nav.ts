@@ -1,7 +1,15 @@
 export interface NavItem {
   href: string;
   label: string;
-  icon: 'overview' | 'transfers' | 'market' | 'ledger' | 'agents' | 'approvals' | 'account' | 'settings';
+  icon:
+    | 'overview'
+    | 'transfers'
+    | 'market'
+    | 'ledger'
+    | 'agents'
+    | 'approvals'
+    | 'account'
+    | 'settings';
 }
 
 /** Sidebar order matches design/v1. Human section (Account, Settings) is listed last. */

@@ -1,4 +1,4 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
 /* Design tokens from packages/tokens (design/v1). Dark theme only in v1. */
 @theme {

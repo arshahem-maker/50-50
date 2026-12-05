@@ -36,7 +36,9 @@ Deno.serve(async (req) => {
     }
 
     const admin = adminClient();
-    const { error: insertErr } = await admin.from('stripe_events').insert({ id: event.id, type: event.type });
+    const { error: insertErr } = await admin
+      .from('stripe_events')
+      .insert({ id: event.id, type: event.type });
     if (insertErr !== null) {
       if (insertErr.code === '23505') {
         return json({ received: true, duplicate: true });
@@ -45,7 +47,10 @@ Deno.serve(async (req) => {
     }
 
     await handle(admin, stripe, event);
-    await admin.from('stripe_events').update({ processed_at: new Date().toISOString() }).eq('id', event.id);
+    await admin
+      .from('stripe_events')
+      .update({ processed_at: new Date().toISOString() })
+      .eq('id', event.id);
     return json({ received: true });
   } catch (err) {
     return errorResponse(err);
@@ -59,7 +64,8 @@ async function handle(admin: any, stripe: Stripe, event: Stripe.Event): Promise<
       const si = event.data.object as Stripe.SetupIntent;
       const userId = si.metadata?.user_id;
       const customerId = typeof si.customer === 'string' ? si.customer : si.customer?.id;
-      const pmId = typeof si.payment_method === 'string' ? si.payment_method : si.payment_method?.id;
+      const pmId =
+        typeof si.payment_method === 'string' ? si.payment_method : si.payment_method?.id;
       if (userId && customerId && pmId) {
         await activateFunding(admin, userId, customerId, pmId, await sepaLast4(stripe, pmId));
       }
@@ -70,7 +76,10 @@ async function handle(admin: any, stripe: Stripe, event: Stripe.Event): Promise<
       const pi = event.data.object as Stripe.PaymentIntent;
       if (pi.metadata?.kind !== 'topup') return; // purchase charges settle inside wallet_purchase
       const success = event.type === 'payment_intent.succeeded';
-      const { error } = await admin.rpc('wallet_topup_settle', { p_stripe_ref: pi.id, p_success: success });
+      const { error } = await admin.rpc('wallet_topup_settle', {
+        p_stripe_ref: pi.id,
+        p_success: success,
+      });
       if (error !== null) throw new Error(`topup settle: ${error.message}`);
       return;
     }

@@ -8,7 +8,13 @@ import { topupAllowed, type TopupPolicy } from './topup.ts';
 type Admin = any;
 
 /** Turns a confirmed SetupIntent into an active funding source. Only one active per user. */
-export async function activateFunding(admin: Admin, userId: string, customerId: string, pmId: string, last4: string | null) {
+export async function activateFunding(
+  admin: Admin,
+  userId: string,
+  customerId: string,
+  pmId: string,
+  last4: string | null,
+) {
   const { error: deactivate } = await admin
     .from('funding_sources')
     .update({ mandate_status: 'inactive' })
@@ -17,7 +23,12 @@ export async function activateFunding(admin: Admin, userId: string, customerId: 
   if (deactivate !== null) throw new Error(`deactivate funding: ${deactivate.message}`);
   const { error } = await admin
     .from('funding_sources')
-    .update({ mandate_status: 'active', stripe_payment_method_id: pmId, iban_last4: last4, stripe_customer_id: customerId })
+    .update({
+      mandate_status: 'active',
+      stripe_payment_method_id: pmId,
+      iban_last4: last4,
+      stripe_customer_id: customerId,
+    })
     .eq('user_id', userId)
     .eq('stripe_customer_id', customerId);
   if (error !== null) throw new Error(`activate funding: ${error.message}`);
@@ -35,7 +46,12 @@ export async function sepaLast4(stripe: Stripe, pmId: string): Promise<string | 
 export async function runTopup(
   admin: Admin,
   stripe: Stripe,
-  params: { userId: string; amountCents: number; source: 'manual' | 'auto' | 'weekly'; dayKey: string },
+  params: {
+    userId: string;
+    amountCents: number;
+    source: 'manual' | 'auto' | 'weekly';
+    dayKey: string;
+  },
 ): Promise<{ stripeRef: string; status: string }> {
   const { data: fund, error: fundErr } = await admin
     .from('funding_sources')
@@ -48,8 +64,16 @@ export async function runTopup(
     throw new AgentWalletError('FORBIDDEN', 'Connect a bank account before topping up');
   }
 
-  const { data: policy } = await admin.from('topup_policies').select('*').eq('user_id', params.userId).single();
-  const { data: wallet } = await admin.from('wallets').select('pending_cents').eq('user_id', params.userId).single();
+  const { data: policy } = await admin
+    .from('topup_policies')
+    .select('*')
+    .eq('user_id', params.userId)
+    .single();
+  const { data: wallet } = await admin
+    .from('wallets')
+    .select('pending_cents')
+    .eq('user_id', params.userId)
+    .single();
   const startOfDay = startOfRomeDay(new Date());
   const { count } = await admin
     .from('ledger_entries')
@@ -68,11 +92,17 @@ export async function runTopup(
     weekday: policy.weekday,
   };
   const gate = topupAllowed(
-    { amountCents: params.amountCents, unsettledCapCents: policyView.unsettledCapCents, maxPerDay: policyView.maxPerDay },
+    {
+      amountCents: params.amountCents,
+      unsettledCapCents: policyView.unsettledCapCents,
+      maxPerDay: policyView.maxPerDay,
+    },
     { pendingCents: Number(wallet.pending_cents), topupsToday: count ?? 0 },
   );
   if (!gate.ok) {
-    throw new AgentWalletError('DAILY_CAP', `Top-up not allowed: ${gate.reason}`, { reason: gate.reason });
+    throw new AgentWalletError('DAILY_CAP', `Top-up not allowed: ${gate.reason}`, {
+      reason: gate.reason,
+    });
   }
 
   const pi = await stripe.paymentIntents.create(
@@ -85,7 +115,9 @@ export async function runTopup(
       confirm: true,
       metadata: { kind: 'topup', user_id: params.userId, source: params.source },
     },
-    { idempotencyKey: `topup-${params.userId}-${params.dayKey}-${params.source}-${params.amountCents}` },
+    {
+      idempotencyKey: `topup-${params.userId}-${params.dayKey}-${params.source}-${params.amountCents}`,
+    },
   );
 
   const { error } = await admin.rpc('wallet_topup_pending', {
@@ -100,9 +132,18 @@ export async function runTopup(
 
 /** Start of today in Europe/Rome, as a UTC instant. */
 export function startOfRomeDay(now: Date): Date {
-  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Europe/Rome',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(now);
   const [y, m, d] = parts.split('-').map(Number);
   const probe = Date.UTC(y, m - 1, d);
-  const offsetHours = Number(new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Rome', timeZoneName: 'shortOffset' }).format(new Date(probe)).match(/GMT([+-]\d+)/)?.[1] ?? '+1');
+  const offsetHours = Number(
+    new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Rome', timeZoneName: 'shortOffset' })
+      .format(new Date(probe))
+      .match(/GMT([+-]\d+)/)?.[1] ?? '+1',
+  );
   return new Date(probe - offsetHours * 3600_000);
 }

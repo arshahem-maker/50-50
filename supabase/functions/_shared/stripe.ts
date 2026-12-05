@@ -43,7 +43,11 @@ export async function chargePurchase(
   if (!Number.isSafeInteger(params.amountCents) || params.amountCents <= 0) {
     throw new Error('amountCents must be a positive integer');
   }
-  const metadata = { mandate_id: params.mandateId, offer_id: params.offerId, source: 'agent-wallet' };
+  const metadata = {
+    mandate_id: params.mandateId,
+    offer_id: params.offerId,
+    source: 'agent-wallet',
+  };
 
   try {
     const token = await mintTestSharedPaymentToken(params.amountCents, fetchImpl);
@@ -80,11 +84,21 @@ export async function chargePurchase(
 }
 
 /** Refund a charge whose wallet debit failed afterwards. Keeps the platform and the wallet consistent. */
-export async function refundCharge(stripe: Stripe, stripeRef: string, idempotencyKey: string): Promise<void> {
-  await stripe.refunds.create({ payment_intent: stripeRef }, { idempotencyKey: `refund-${idempotencyKey}` });
+export async function refundCharge(
+  stripe: Stripe,
+  stripeRef: string,
+  idempotencyKey: string,
+): Promise<void> {
+  await stripe.refunds.create(
+    { payment_intent: stripeRef },
+    { idempotencyKey: `refund-${idempotencyKey}` },
+  );
 }
 
-export async function mintTestSharedPaymentToken(amountCents: number, fetchImpl: typeof fetch): Promise<string> {
+export async function mintTestSharedPaymentToken(
+  amountCents: number,
+  fetchImpl: typeof fetch,
+): Promise<string> {
   const key = requireEnv('STRIPE_SECRET_KEY');
   const body = new URLSearchParams({
     payment_method: 'pm_card_visa',
@@ -92,11 +106,17 @@ export async function mintTestSharedPaymentToken(amountCents: number, fetchImpl:
     'usage_limits[max_amount]': String(amountCents),
     'usage_limits[expires_at]': String(Math.floor(Date.now() / 1000) + 900),
   });
-  const res = await fetchImpl('https://api.stripe.com/v1/test_helpers/shared_payment/granted_tokens', {
-    method: 'POST',
-    headers: { authorization: `Bearer ${key}`, 'content-type': 'application/x-www-form-urlencoded' },
-    body,
-  });
+  const res = await fetchImpl(
+    'https://api.stripe.com/v1/test_helpers/shared_payment/granted_tokens',
+    {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${key}`,
+        'content-type': 'application/x-www-form-urlencoded',
+      },
+      body,
+    },
+  );
   const data = (await res.json()) as { id?: string; error?: { code?: string; message?: string } };
   if (!res.ok || data.id === undefined) {
     throw new StripeFeatureError(data.error?.message ?? `granted token failed with ${res.status}`);

@@ -10,9 +10,24 @@ const paths: Record<string, string> = {
   settings: 'M12 15a3 3 0 100-6 3 3 0 000 6zM4 12h2M18 12h2M12 4v2M12 18v2',
 };
 
-export function Icon({ name, className = 'h-5 w-5' }: { name: keyof typeof paths; className?: string }) {
+export function Icon({
+  name,
+  className = 'h-5 w-5',
+}: {
+  name: keyof typeof paths;
+  className?: string;
+}) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
       <path d={paths[name]} />
     </svg>
   );
