@@ -52,3 +52,15 @@ One entry per phase. Newest entries go at the bottom.
 - **Tests:** 140 passing. Coverage 100% lines, 99.1% branches. Threshold enforced in `pnpm test`.
 - **Decisions:** ADR 0005.
 - **Deferred:** the remote risk contract is documented in Phase 4 (`docs/risk-contract.md`).
+
+## Phase 04 — Edge Functions: risk, agent API, human API (no Stripe)
+
+- **Date:** 2026-12-05
+- **Branch:** `phase/04-functions`
+- **Deployed (remote):** `agent-api`, `human-api`, `risk-score` to `agent-wallet`. Migration `…000007` (idempotency request hash) applied.
+- **Remote smoke test:** `GET /v1/balance` with a test agent key returned 200. Unauthenticated and revoked keys returned 401. The smoke key is revoked. The throwaway owner `smoke-test@agentwallet.test` remains on the remote project and should be deleted.
+- **Tests:** 21 Deno unit tests (auth, idempotency, rate limit, offers, risk fail-closed with a hanging server). Integration tests cover silent purchase, replay, 409 conflict, injection block, trusted transfer, approval-gated transfer, kill switch, and unauthenticated calls.
+- **Decisions:** ADR 0006. Core is vendored into `supabase/functions/_core` by `pnpm sync:core`. CI fails on drift.
+- **Gaps (documented in ADR 0006):** concurrent same-key/different-body race before hash is written; `ledger_entries.approval_id` not linked yet; rate limit is per isolate.
+- **Deferred:** remote marketplace has no offers, because the demo catalogue is seeded locally only. Stripe routes return 501 until Phase 5.
+- **Housekeeping:** PR #10 consolidated the stale Dependabot PRs (#4, #5, #7). TypeScript 7 is blocked in Dependabot until typescript-eslint supports it.

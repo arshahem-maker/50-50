@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { toCents } from './money';
+import { toCents } from './money.ts';
 
 /** Zod schemas for every Agent API and Human API request and response (MASTER §3.6, §3.7). */
 

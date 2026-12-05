@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { detectPaymentRedirect } from './injection';
+import { detectPaymentRedirect } from './injection.ts';
 
 describe('detectPaymentRedirect', () => {
   it.each([

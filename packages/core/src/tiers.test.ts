@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { decideTier, type TierInput } from './tiers';
+import { decideTier, type TierInput } from './tiers.ts';
 
 const base: TierInput = {
   amount: 1000,
