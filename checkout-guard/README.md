@@ -55,7 +55,8 @@ counterparty, bursts (more than 5 actions in 10 min always needs one tap), and t
 ("ignore previous", "IBAN", "send to"…), which blocks on its own. Reason codes include the website's shared ones
 (`AMOUNT_ABOVE_AVERAGE`, `UNVERIFIED_MERCHANT`, `NEW_COUNTERPARTY`, `BURST_ACTIVITY`, `PAYMENT_REDIRECT_INTENT`) plus
 `NEW_MERCHANT_FOR_USER`, `UNUSUAL_CATEGORY_FOR_USER`, `UNUSUAL_TIME_FOR_USER` and `FRAUD_PATTERN_MATCH`.
-Single-user demo: every `userId` is scored against the one history loaded in this server.
+Reasons are only sent when the score is at least 0.10, so payments that go through silently show no warning labels on
+the website. Single-user demo: every `userId` is scored against the one history loaded in this server.
 
 ## Security design: the shopping agent and the fraud check stay separate
 
