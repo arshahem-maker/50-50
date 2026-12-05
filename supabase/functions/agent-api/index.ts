@@ -19,7 +19,8 @@ import { FixedWindowRateLimiter } from '../_shared/rate-limit.ts';
 import { rankOffers, type OfferRow } from '../_shared/offers.ts';
 import { scoreRisk, type RiskAssessment } from '../_shared/risk-client.ts';
 import { adminClient } from '../_shared/supabase.ts';
-import { stubPaymentAdapter } from '../_shared/payments.ts';
+import { executePurchase } from '../_shared/purchase.ts';
+import { stripeClient } from '../_shared/stripe.ts';
 
 const FUNCTION_NAME = 'agent-api';
 const limiter = new FixedWindowRateLimiter(60, 60_000);
@@ -297,21 +298,19 @@ async function purchase(admin: Admin, ctx: AgentContext, req: Request): Promise<
     return json({ approvalId: approval.id, status: 'pending', reasons }, 202);
   }
 
-  const { data, error } = await admin.rpc('wallet_purchase', {
-    p_user: ctx.ownerId,
-    p_agent: ctx.agentId,
-    p_mandate: body.mandateId,
-    p_amount: amount,
-    p_offer: body.offerId,
-    p_risk: risk.score,
-    p_reasons: reasons,
-    p_decision: 'silent',
-    p_stripe_ref: stubPaymentAdapter.stripeRef(),
-    p_idem: key,
+  const result = await executePurchase(admin, stripeClient(), {
+    userId: ctx.ownerId,
+    agentId: ctx.agentId,
+    mandateId: body.mandateId,
+    offerId: body.offerId,
+    amountCents: amount,
+    riskScore: risk.score,
+    reasons,
+    decision: 'silent',
+    idempotencyKey: key,
   });
-  if (error !== null) throw mapMoneyError(error);
   await admin.from('idempotency_keys').update({ request_hash: hash }).eq('key', key);
-  return json({ ledgerId: data, status: 'settled', reasons }, 201);
+  return json({ ledgerId: result.ledgerId, status: 'settled', paymentPath: result.path, reasons }, 201);
 }
 
 async function transfer(admin: Admin, ctx: AgentContext, req: Request): Promise<Response> {

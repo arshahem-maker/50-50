@@ -58,3 +58,6 @@ Thumbs.db
 .graph-indexer/
 .claude/settings.local.json
 .eslintcache
+
+# Browser automation artifacts (may contain page content and secrets)
+.playwright-mcp/
