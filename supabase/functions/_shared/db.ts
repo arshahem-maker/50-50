@@ -36,6 +36,7 @@ function humanMessage(code: string): string {
     INVALID_AMOUNT: 'Invalid amount',
     OFFER_NOT_FOUND: 'Offer not found or inactive',
     MANDATE_NOT_FOUND: 'Mandate not found',
+    IDEMPOTENCY_CONFLICT: 'Idempotency-Key was already used with a different request',
   };
   return messages[code] ?? 'Request rejected';
 }

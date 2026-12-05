@@ -9,7 +9,7 @@ import {
 } from '@agent-wallet/core';
 
 import { generateAgentKey, bearerToken } from '../_shared/auth.ts';
-import { requireIdempotencyKey } from '../_shared/idempotency.ts';
+import { requestHash, requireIdempotencyKey } from '../_shared/idempotency.ts';
 import { must, mapMoneyError } from '../_shared/db.ts';
 import { errorResponse, json, preflight, readJson, routeOf } from '../_shared/http.ts';
 import { log } from '../_shared/logger.ts';
@@ -277,6 +277,7 @@ async function manualTopup(admin: Admin, userId: string, req: Request): Promise<
 async function humanTransfer(admin: Admin, userId: string, req: Request): Promise<Response> {
   const body = TransferRequestSchema.parse(await readJson(req));
   const key = requireIdempotencyKey(req);
+  const hash = await requestHash('human-transfer', body);
   const target = must<{ id: string }>(
     await admin.from('profiles').select('id').eq('handle', body.toHandle).maybeSingle(),
     'recipient',
@@ -291,6 +292,7 @@ async function humanTransfer(admin: Admin, userId: string, req: Request): Promis
     p_reasons: [],
     p_decision: 'policy',
     p_idem: key,
+    p_request_hash: hash,
   });
   if (error !== null) throw mapMoneyError(error);
   return json({ ledgerId: data, status: 'settled' }, 201);

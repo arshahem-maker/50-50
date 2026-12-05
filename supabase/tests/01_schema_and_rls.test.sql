@@ -85,9 +85,9 @@ select throws_ok(
 );
 
 -- Money functions are service-role only
-select is(has_function_privilege('authenticated', 'public.wallet_transfer(uuid,uuid,bigint,uuid,text,numeric,text[],text,text)', 'execute'), false, 'authenticated cannot execute wallet_transfer');
-select is(has_function_privilege('service_role', 'public.wallet_transfer(uuid,uuid,bigint,uuid,text,numeric,text[],text,text)', 'execute'), true, 'service_role can execute wallet_transfer');
-select is(has_function_privilege('anon', 'public.wallet_purchase(uuid,uuid,uuid,bigint,uuid,numeric,text[],text,text,text)', 'execute'), false, 'anon cannot execute wallet_purchase');
+select is(has_function_privilege('authenticated', 'public.wallet_transfer(uuid,uuid,bigint,uuid,text,numeric,text[],text,text,text)', 'execute'), false, 'authenticated cannot execute wallet_transfer');
+select is(has_function_privilege('service_role', 'public.wallet_transfer(uuid,uuid,bigint,uuid,text,numeric,text[],text,text,text)', 'execute'), true, 'service_role can execute wallet_transfer');
+select is(has_function_privilege('anon', 'public.wallet_purchase(uuid,uuid,uuid,bigint,uuid,numeric,text[],text,text,text,text)', 'execute'), false, 'anon cannot execute wallet_purchase');
 
 select * from finish();
 rollback;
