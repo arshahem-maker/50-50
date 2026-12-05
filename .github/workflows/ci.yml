@@ -123,3 +123,28 @@ jobs:
       - name: Show function logs on failure
         if: failure()
         run: tail -200 functions.log
+
+  secrets:
+    name: secrets
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build the web app with public configuration only
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci
+          NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: pk_test_ci
+          NEXT_PUBLIC_FUNCTIONS_URL: https://example.supabase.co/functions/v1
+        run: pnpm --filter @agent-wallet/web build
+      - name: No server secrets in the browser bundle
+        run: |
+          if grep -rIlE "service_role|SUPABASE_SERVICE_ROLE|sk_live_|sk_test_|rk_test_|rk_live_|whsec_|TOPUP_RUNNER_SECRET" apps/web/.next/static; then
+            echo "Secret-like string found in the client bundle"; exit 1
+          fi
+          echo "client bundle clean"
