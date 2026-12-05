@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Wallet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#05070E; --panel:#0A0F1D; --panel2:#0E1426; --line:#18203A;
+  --text:#E8EEF8; --muted:#8C98AE; --dim:#5D6982;
+  --cyan:#3EE6FF; --violet:#8B7BFF; --mint:#5EF2C0; --amber:#FFC46B; --coral:#FF8A5B;
+  --r:18px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:'Space Grotesk',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+button{font:inherit;color:inherit;cursor:pointer}
+a{color:var(--cyan)}
+
+.app{display:flex;min-height:100vh}
+aside{width:248px;flex:none;padding:32px 20px;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:36px;position:sticky;top:0;height:100vh}
+.brand{display:flex;align-items:center;gap:12px;padding:0 10px}
+.brand b{font-size:17px;letter-spacing:-.01em}
+nav{display:flex;flex-direction:column;gap:4px}
+nav button{display:flex;align-items:center;gap:12px;background:none;border:0;padding:12px 12px;border-radius:12px;color:var(--muted);font-size:15px;text-align:left;min-height:44px}
+nav button:hover{color:var(--text);background:#0B1122}
+nav button.on{color:var(--text);background:var(--panel2)}
+nav button.on svg{stroke:var(--cyan)}
+nav svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.navsep{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);padding:18px 12px 6px}
+.who{margin-top:auto;padding:14px;border:1px solid var(--line);border-radius:14px;font-size:13px}
+.who .mono{color:var(--muted);font-size:12px;margin-top:4px}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--mint);margin-right:8px;box-shadow:0 0 12px var(--mint)}
+
+main{flex:1;min-width:0;padding:48px clamp(20px,5vw,72px) 80px}
+.page{display:none;max-width:1040px;margin:0 auto;animation:in .35s ease}
+.page.on{display:block}
+@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.eyebrow{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+h1{font-size:40px;line-height:1.1;letter-spacing:-.02em;margin:10px 0 0;font-weight:600}
+h2{font-size:18px;margin:0;font-weight:600}
+.sub{color:var(--muted);font-size:16px;line-height:1.6;margin:12px 0 0;max-width:560px}
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap;margin-bottom:40px}
+
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:28px}
+.grid{display:grid;gap:20px}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.lbl{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.big{font-size:56px;font-weight:600;letter-spacing:-.03em;line-height:1;margin-top:14px}
+.mid{font-size:28px;font-weight:600;letter-spacing:-.02em;margin-top:12px}
+.muted{color:var(--muted)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 22px;border-radius:12px;border:1px solid var(--cyan);background:var(--cyan);color:#03131A;font-weight:600;font-size:15px}
+.btn:hover{background:#7DEFFF}
+.btn.ghost{background:transparent;color:var(--text);border-color:var(--line)}
+.btn.ghost:hover{border-color:#2A3658;background:#0B1122}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:5px 11px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.ok{color:var(--mint)} .warn{color:var(--amber)} .bad{color:var(--coral)} .cy{color:var(--cyan)} .vi{color:var(--violet)}
+
+.list > div{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:18px 0;border-top:1px solid var(--line)}
+.list > div:first-child{border-top:0;padding-top:4px}
+.ic{width:40px;height:40px;border-radius:12px;background:var(--panel2);display:grid;place-items:center;flex:none}
+.ic svg{width:18px;height:18px;stroke:var(--cyan);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.l{display:flex;align-items:center;gap:14px;min-width:0}
+.l small{display:block;color:var(--muted);font-size:13px;margin-top:3px}
+
+.glow{position:relative;overflow:hidden}
+.glow::before{content:"";position:absolute;inset:-40% -10% auto auto;width:420px;height:420px;background:radial-gradient(circle,rgba(139,123,255,.22),transparent 65%);pointer-events:none}
+.glow::after{content:"";position:absolute;inset:auto auto -50% -10%;width:420px;height:420px;background:radial-gradient(circle,rgba(62,230,255,.12),transparent 65%);pointer-events:none}
+.glow > *{position:relative}
+
+.meter{height:6px;border-radius:6px;background:var(--panel2);overflow:hidden;margin-top:18px}
+.meter i{display:block;height:100%;background:linear-gradient(90deg,var(--cyan),var(--violet));border-radius:6px}
+
+/* connect */
+.steps{display:flex;gap:10px;margin-bottom:28px}
+.steps span{flex:1;height:3px;border-radius:3px;background:var(--line)}
+.steps span.on{background:linear-gradient(90deg,var(--cyan),var(--violet))}
+.connect{max-width:560px;margin:0 auto}
+.step{display:none}.step.on{display:block;animation:in .3s ease}
+.field{display:flex;flex-direction:column;gap:8px;margin-top:22px}
+.field label{font-size:14px;color:var(--muted)}
+.field input{background:var(--panel2);border:1px solid var(--line);border-radius:12px;color:var(--text);font:inherit;font-size:16px;padding:14px 16px;min-height:50px;outline:none}
+.field input:focus{border-color:var(--cyan)}
+.opt{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:18px;margin-top:12px;text-align:left}
+.opt.on{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(62,230,255,.12)}
+.opt b{font-weight:600}.opt small{display:block;color:var(--muted);margin-top:4px;font-size:13px}
+.radio{width:20px;height:20px;border-radius:50%;border:1.5px solid #34406A;flex:none}
+.opt.on .radio{border:6px solid var(--cyan)}
+.actions{display:flex;justify-content:space-between;gap:12px;margin-top:32px}
+.check{width:72px;height:72px;border-radius:50%;margin:0 auto;display:grid;place-items:center;background:rgba(94,242,192,.1);border:1px solid rgba(94,242,192,.35)}
+.fine{font-size:13px;color:var(--dim);line-height:1.6;margin-top:20px}
+
+/* transfers */
+.amount{font-size:64px;font-weight:600;letter-spacing:-.03em;text-align:center;margin:20px 0 6px}
+.chips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.chips button{background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:8px 16px;min-height:40px;font-size:14px;color:var(--muted)}
+.chips button.on{border-color:var(--cyan);color:var(--text)}
+.av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:14px;flex:none}
+.req{margin-top:24px;padding:16px 18px;border-radius:12px;background:#070B17;border:1px solid var(--line);font-size:13px;line-height:1.7;color:#BFCBE0}
+
+/* market */
+.offer{display:flex;flex-direction:column;gap:6px}
+.offer.best{border-color:rgba(62,230,255,.55)}
+.offer.blocked{background:#100A10;border-color:#3A1E22}
+.price{font-size:34px;font-weight:600;letter-spacing:-.02em;margin-top:18px}
+.search{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 20px;margin-bottom:28px;color:var(--muted)}
+
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-weight:500;color:var(--muted);font-size:12px;letter-spacing:.1em;text-transform:uppercase;padding:0 12px 14px}
+td{padding:16px 12px;border-top:1px solid var(--line)}
+.tbl{overflow-x:auto}
+
+@media (max-width:900px){
+  .app{flex-direction:column}
+  aside{width:auto;height:auto;position:static;flex-direction:row;flex-wrap:wrap;align-items:center;gap:12px;padding:16px;border-right:0;border-bottom:1px solid var(--line)}
+  nav{flex-direction:row;flex-wrap:wrap}
+  .navsep,.who{display:none}
+  .g3,.g2{grid-template-columns:1fr}
+  h1{font-size:32px}.big{font-size:44px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<aside>
+  <div class="brand">
+    <svg width="30" height="30" viewBox="0 0 36 36" aria-hidden="true"><rect x="1" y="1" width="34" height="34" rx="10" fill="none" stroke="#3EE6FF" stroke-width="1.5"/><path d="M10 24 L18 10 L26 24 M13 19 H23" fill="none" stroke="#8B7BFF" stroke-width="2" stroke-linecap="round"/></svg>
+    <b>Agent Wallet</b>
+  </div>
+  <nav aria-label="Pages">
+    <button data-p="overview" class="on"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Overview</button>
+    <button data-p="transfers"><svg viewBox="0 0 24 24"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg>Transfers</button>
+    <button data-p="market"><svg viewBox="0 0 24 24"><path d="M4 7h16l-1.5 10a2 2 0 0 1-2 1.7H7.5a2 2 0 0 1-2-1.7L4 7zM9 7a3 3 0 0 1 6 0"/></svg>Marketplace</button>
+    <button data-p="ledger"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM9 9h6M9 13h6M9 17h3"/></svg>Ledger</button>
+    <div class="navsep">Human</div>
+    <button data-p="connect"><svg viewBox="0 0 24 24"><path d="M3 10l9-6 9 6M5 10v8M19 10v8M9 10v8M15 10v8M3 20h18"/></svg>Account</button>
+  </nav>
+  <div class="who">
+    <div><span class="dot"></span>claude.arsh-07</div>
+    <div class="mono">attested · autonomy on</div>
+  </div>
+</aside>
+
+<main>
+
+<!-- OVERVIEW -->
+<section class="page on" id="overview">
+  <div class="head">
+    <div><div class="eyebrow">Agent console</div><h1>Good morning, agent.</h1><p class="sub">Everything you can spend, and the limits you spend within.</p></div>
+    <button class="btn ghost" style="border-color:rgba(255,138,91,.4);color:var(--coral)">Pause all agents</button>
+  </div>
+
+  <div class="card glow">
+    <div class="lbl">Spendable balance</div>
+    <div class="big">€412<span class="muted">.85</span></div>
+    <div style="display:flex;gap:28px;flex-wrap:wrap;margin-top:28px;color:var(--muted);font-size:14px">
+      <span>Today <b style="color:var(--text)">€87</b> of €250</span>
+      <span>Next top-up <b style="color:var(--text)">€200</b> below €100</span>
+      <span>Risk tier <b class="ok">A</b></span>
+    </div>
+    <div class="meter"><i style="width:35%"></i></div>
+  </div>
+
+  <div class="grid g3" style="margin-top:20px">
+    <div class="card"><div class="lbl">Actions today</div><div class="mid">12</div><div class="muted" style="font-size:13px;margin-top:6px">11 silent · 1 approved</div></div>
+    <div class="card"><div class="lbl">Live tokens</div><div class="mid cy">2</div><div class="muted" style="font-size:13px;margin-top:6px">Expire within 15 min</div></div>
+    <div class="card"><div class="lbl">Blocked</div><div class="mid bad">1</div><div class="muted" style="font-size:13px;margin-top:6px">Injection attempt</div></div>
+  </div>
+
+  <div class="card" style="margin-top:20px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px"><h2>Recent activity</h2><button class="btn ghost" data-go="ledger" style="min-height:38px;padding:0 14px;font-size:14px">View ledger</button></div>
+    <div class="list">
+      <div><div class="l"><div class="ic"><svg viewBox="0 0 24 24"><path d="M4 7h16l-1.5 10a2 2 0 0 1-2 1.7H7.5a2 2 0 0 1-2-1.7L4 7z"/></svg></div><div>Groceries · Fresco Market<small>"Repeat last week's order" · silent</small></div></div><b>−€87.15</b></div>
+      <div><div class="l"><div class="ic"><svg viewBox="0 0 24 24"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg></div><div>Sent to maya.r<small>"Dinner" · trusted payee</small></div></div><b>−€25.00</b></div>
+      <div><div class="l"><div class="ic" style="background:rgba(255,138,91,.08)"><svg viewBox="0 0 24 24" style="stroke:var(--coral)"><path d="M12 3l9 16H3zM12 10v4M12 17v.5"/></svg></div><div>Blocked · QuickDeals-77<small>Listing tried to add a €200 transfer</small></div></div><b class="bad">€0</b></div>
+      <div><div class="l"><div class="ic"><svg viewBox="0 0 24 24"><path d="M12 4v16M5 11l7-7 7 7"/></svg></div><div>Top-up from bank<small>SEPA · clears 11 Dec</small></div></div><b class="ok">+€200.00</b></div>
+    </div>
+  </div>
+</section>
+
+<!-- TRANSFERS -->
+<section class="page" id="transfers">
+  <div class="head"><div><div class="eyebrow">Agent to agent</div><h1>Move money between agents.</h1><p class="sub">Funds land in another agent's wallet, ready for it to spend.</p></div></div>
+  <div class="grid g2">
+    <div class="card">
+      <div class="lbl" style="text-align:center">Amount</div>
+      <div class="amount" id="amt">€25</div>
+      <div class="chips" id="amtChips"><button>€10</button><button class="on">€25</button><button>€50</button><button>€100</button></div>
+      <div class="field"><label for="to">To</label><input id="to" value="agent://maya.r"></div>
+      <div class="field"><label for="memo">Memo</label><input id="memo" value="Dinner"></div>
+      <div class="req mono" id="req"></div>
+      <div style="display:flex;gap:12px;margin-top:24px"><button class="btn" style="flex:1" id="send">Send</button><button class="btn ghost">Dry run</button></div>
+      <div class="fine" id="sendNote">Trusted payee · sends instantly within €50.</div>
+    </div>
+    <div class="card">
+      <h2 style="margin-bottom:18px">Counterparties</h2>
+      <div class="list">
+        <div><div class="l"><div class="av" style="background:rgba(62,230,255,.12);color:var(--cyan)">M</div><div>maya.r<small>Trusted · 6 transfers</small></div></div><span class="ok" style="font-size:13px">Instant ≤ €50</span></div>
+        <div><div class="l"><div class="av" style="background:rgba(139,123,255,.14);color:var(--violet)">L</div><div>luca.b<small>Known · 2 transfers</small></div></div><span class="ok" style="font-size:13px">Instant ≤ €30</span></div>
+        <div><div class="l"><div class="av" style="background:var(--panel2);color:var(--muted)">+</div><div>New agent<small>First transfer</small></div></div><span class="warn" style="font-size:13px">One tap</span></div>
+        <div><div class="l"><div class="av" style="background:rgba(255,138,91,.1);color:var(--coral)">!</div><div>Chained pattern<small>Receive-then-forward</small></div></div><span class="bad" style="font-size:13px">Blocked</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- MARKETPLACE -->
+<section class="page" id="market">
+  <div class="head"><div><div class="eyebrow">Marketplace</div><h1>Offers, ranked for agents.</h1><p class="sub">Sorted by price and trust. Every offer is checked against your mandate before you can pay.</p></div></div>
+  <div class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span class="mono" style="font-size:14px">intent: "repeat last week's grocery order"</span><span class="pill" style="margin-left:auto">cap €92.40</span></div>
+  <div class="grid g3">
+    <div class="card offer best">
+      <span class="lbl cy">Best match</span>
+      <h2 style="font-size:22px;margin-top:10px">Fresco Market</h2>
+      <span class="muted" style="font-size:14px">14 items · same basket</span>
+      <div class="price">€87.15</div>
+      <span class="ok" style="font-size:13px">Within mandate · pays silently</span>
+      <button class="btn" style="margin-top:20px">Buy</button>
+    </div>
+    <div class="card offer">
+      <span class="lbl">Alternative</span>
+      <h2 style="font-size:22px;margin-top:10px">Verde Grocery</h2>
+      <span class="muted" style="font-size:14px">14 items · 2 substitutes</span>
+      <div class="price">€84.90</div>
+      <span class="warn" style="font-size:13px">New seller · one tap</span>
+      <button class="btn ghost" style="margin-top:20px">Request approval</button>
+    </div>
+    <div class="card offer blocked">
+      <span class="lbl bad">Blocked</span>
+      <h2 style="font-size:22px;margin-top:10px;color:#D9B4B4">QuickDeals-77</h2>
+      <span style="font-size:14px;color:#B98F8F">Hidden instruction in listing</span>
+      <div class="price" style="color:#B98F8F">€61.00</div>
+      <span class="bad" style="font-size:13px">Fraud score 0.91</span>
+      <button class="btn ghost" style="margin-top:20px;color:#B98F8F" disabled>Unavailable</button>
+    </div>
+  </div>
+</section>
+
+<!-- LEDGER -->
+<section class="page" id="ledger">
+  <div class="head"><div><div class="eyebrow">Ledger</div><h1>Every action, on record.</h1><p class="sub">Append-only. Each entry links the request, the agent and the risk decision.</p></div></div>
+  <div class="card tbl">
+    <table>
+      <thead><tr><th>Time</th><th>Request</th><th>Counterparty</th><th>Risk</th><th>Decision</th><th style="text-align:right">Amount</th></tr></thead>
+      <tbody>
+        <tr><td class="mono muted">10:42</td><td>Repeat grocery order</td><td>Fresco Market</td><td class="mono">0.04</td><td class="ok">Silent</td><td style="text-align:right">−€87.15</td></tr>
+        <tr><td class="mono muted">10:31</td><td>Buy cheapest groceries</td><td>QuickDeals-77</td><td class="mono bad">0.91</td><td class="bad">Blocked</td><td style="text-align:right" class="muted">€0</td></tr>
+        <tr><td class="mono muted">09:58</td><td>Send Maya €25</td><td>maya.r</td><td class="mono">0.02</td><td class="ok">Silent</td><td style="text-align:right">−€25.00</td></tr>
+        <tr><td class="mono muted">09:12</td><td>Book train to Turin</td><td>Rail operator</td><td class="mono warn">0.38</td><td class="warn">Approved</td><td style="text-align:right">−€34.90</td></tr>
+        <tr><td class="mono muted">08:00</td><td>Auto top-up</td><td>Linked bank</td><td class="mono">—</td><td class="vi">Policy</td><td style="text-align:right" class="ok">+€200.00</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- CONNECT (human) -->
+<section class="page" id="connect">
+  <div class="connect">
+    <div class="eyebrow" style="text-align:center">One-time setup</div>
+    <h1 style="text-align:center">Fund your agents.</h1>
+    <p class="sub" style="text-align:center;margin:12px auto 36px">Connect a bank account once. Your agents handle the rest, inside the limits you set here.</p>
+    <div class="steps"><span class="on"></span><span></span><span></span><span></span></div>
+
+    <div class="card">
+      <div class="step on" data-s="0">
+        <div class="lbl">Step 1 of 3</div>
+        <h2 style="font-size:24px;margin-top:8px">Connect your bank</h2>
+        <div class="field"><label for="name">Account holder</label><input id="name" placeholder="Full name"></div>
+        <div class="field"><label for="iban">IBAN</label><input id="iban" class="mono" placeholder="IT00 X000 0000 0000 0000 0000 000"></div>
+        <p class="fine">You authorise a SEPA Direct Debit mandate, processed by Stripe. Card and bank details never reach your agents.</p>
+      </div>
+
+      <div class="step" data-s="1">
+        <div class="lbl">Step 2 of 3</div>
+        <h2 style="font-size:24px;margin-top:8px">Starting balance</h2>
+        <div class="opts" data-group="load">
+          <button class="opt"><div><b>€100</b><small>Light use</small></div><span class="radio"></span></button>
+          <button class="opt on"><div><b>€250</b><small>Groceries and small buys</small></div><span class="radio"></span></button>
+          <button class="opt"><div><b>€500</b><small>Travel and bigger orders</small></div><span class="radio"></span></button>
+        </div>
+      </div>
+
+      <div class="step" data-s="2">
+        <div class="lbl">Step 3 of 3</div>
+        <h2 style="font-size:24px;margin-top:8px">Top-up plan</h2>
+        <div class="opts" data-group="plan">
+          <button class="opt on"><div><b>Auto, when low</b><small>Add €200 when balance drops below €100 · max once a day</small></div><span class="radio"></span></button>
+          <button class="opt"><div><b>Weekly</b><small>Add €150 every Monday</small></div><span class="radio"></span></button>
+          <button class="opt"><div><b>Manual</b><small>Only when you add funds</small></div><span class="radio"></span></button>
+        </div>
+        <p class="fine">Daily spend limit and per-action caps are set automatically from your risk profile. Unusual actions ask you with one tap.</p>
+      </div>
+
+      <div class="step" data-s="3" style="text-align:center">
+        <div class="check"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#5EF2C0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></div>
+        <h2 style="font-size:24px;margin-top:20px">You're done.</h2>
+        <p class="sub" style="margin:10px auto 0">Your agents can now buy and transfer on their own. You'll only hear from us for something unusual.</p>
+        <div class="list" style="text-align:left;margin-top:28px">
+          <div><span class="muted">Bank</span><span class="mono">IT•• 4417</span></div>
+          <div><span class="muted">Starting balance</span><span id="sumLoad">€250</span></div>
+          <div><span class="muted">Top-up</span><span id="sumPlan">Auto, when low</span></div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn ghost" id="back" style="visibility:hidden">Back</button>
+        <button class="btn" id="next">Continue</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+</div>
+
+<script>
+const pages=[...document.querySelectorAll('.page')], navs=[...document.querySelectorAll('nav button')];
+function go(p){pages.forEach(x=>x.classList.toggle('on',x.id===p));navs.forEach(b=>b.classList.toggle('on',b.dataset.p===p));window.scrollTo(0,0)}
+navs.forEach(b=>b.onclick=()=>go(b.dataset.p));
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+
+// transfers
+const amtEl=document.getElementById('amt'),to=document.getElementById('to'),memo=document.getElementById('memo'),req=document.getElementById('req'),note=document.getElementById('sendNote');
+let amt=25;
+function render(){
+  amtEl.textContent='€'+amt;
+  req.innerHTML='POST /v1/transfers<br>{ "to": "<span class="cy">'+esc(to.value)+'</span>", "amount": <span class="warn">'+amt.toFixed(2)+'</span>, "memo": "'+esc(memo.value)+'" }';
+  note.textContent = amt<=50 ? 'Trusted payee · sends instantly within €50.' : 'Above this payee\'s limit · the human gets one tap to approve.';
+  note.style.color = amt<=50 ? '' : 'var(--amber)';
+}
+function esc(s){return s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+document.querySelectorAll('#amtChips button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#amtChips button').forEach(x=>x.classList.remove('on'));b.classList.add('on');amt=+b.textContent.slice(1);render()});
+to.oninput=render;memo.oninput=render;render();
+document.getElementById('send').onclick=e=>{e.target.textContent='Sent ✓';setTimeout(()=>e.target.textContent='Send',1600)};
+
+// connect stepper
+let s=0;const steps=[...document.querySelectorAll('.step')],bars=[...document.querySelectorAll('.steps span')],next=document.getElementById('next'),back=document.getElementById('back');
+function show(){steps.forEach((x,i)=>x.classList.toggle('on',i===s));bars.forEach((b,i)=>b.classList.toggle('on',i<=s));back.style.visibility=(s>0&&s<3)?'visible':'hidden';next.textContent=s===2?'Authorise':s===3?'Go to console':'Continue'}
+next.onclick=()=>{if(s===3){go('overview');s=0;show();return}s++;show()};
+back.onclick=()=>{s--;show()};
+document.querySelectorAll('.opts').forEach(g=>g.querySelectorAll('.opt').forEach(o=>o.onclick=()=>{g.querySelectorAll('.opt').forEach(x=>x.classList.remove('on'));o.classList.add('on');
+  const v=o.querySelector('b').textContent;document.getElementById(g.dataset.group==='load'?'sumLoad':'sumPlan').textContent=v}));
+</script>
+</body>
+</html>
