@@ -12,7 +12,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen md:flex">
       <aside className="border-b border-line bg-panel p-4 md:sticky md:top-0 md:h-screen md:w-60 md:shrink-0 md:border-r md:border-b-0">
-        <div className="mb-4 font-mono text-cyan">Agent Wallet</div>
+        <div className="mb-4 text-xl font-semibold tracking-tight text-cyan">Kyvra</div>
         <nav aria-label="Main">
           <div className="flex gap-4 overflow-x-auto md:flex-col md:gap-6 md:overflow-visible">
             {NAV_GROUPS.map((group) => (
