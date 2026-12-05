@@ -12,6 +12,7 @@ export default function RootLayout() {
       }}
     >
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen name="login/index" options={{ title: 'Sign in', headerShown: false }} />
       <Stack.Screen name="approvals/[id]" options={{ title: 'Approval' }} />
     </Stack>
   );
