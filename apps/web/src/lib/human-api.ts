@@ -18,11 +18,16 @@ export async function humanApi<T>(
   method: 'GET' | 'POST' | 'PUT',
   path: string,
   body?: unknown,
+  extraHeaders: Record<string, string> = {},
 ): Promise<T> {
   const { functionsUrl } = publicConfig();
   const res = await fetch(`${functionsUrl}/human-api${path}`, {
     method,
-    headers: { authorization: `Bearer ${accessToken}`, 'content-type': 'application/json' },
+    headers: {
+      authorization: `Bearer ${accessToken}`,
+      'content-type': 'application/json',
+      ...extraHeaders,
+    },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const data = (await res.json().catch(() => ({}))) as {
