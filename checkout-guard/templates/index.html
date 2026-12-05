@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Checkout Guard — AI shopping with fraud protection</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="logo">🛡️</span> Checkout Guard <span class="tag">AI shopping, protected</span></div>
+  <div class="chips" id="chips"></div>
+  <button class="btn ghost small" id="reset">Reset demo</button>
+</header>
+
+<main class="grid">
+  <!-- ============ LEFT: setup ============ -->
+  <section class="col">
+    <div class="panel">
+      <h2><span class="step">1</span> Connect your card</h2>
+      <div id="card-box"></div>
+    </div>
+
+    <div class="panel">
+      <h2><span class="step">2</span> Load purchase history</h2>
+      <div id="bank-box"></div>
+      <input type="file" id="csv-file" accept=".csv,text/csv" hidden>
+    </div>
+
+    <div class="panel">
+      <h2><span class="step">3</span> How much can Claude do on its own?</h2>
+      <input type="range" id="autonomy" min="0" max="3" step="1" class="slider">
+      <div class="ticks"><span>Ask me</span><span>Routine</span><span>Spend limit</span><span>Autopilot</span></div>
+      <div class="level-name" id="level-name"></div>
+      <p class="muted" id="level-desc"></p>
+      <label class="field" id="cap-field">Spend limit per purchase: <b id="cap-val"></b>
+        <input type="range" id="spend_cap" min="0" max="500" step="10" class="slider">
+      </label>
+    </div>
+
+    <div class="panel">
+      <h2><span class="step">4</span> What happens at each level of risk?</h2>
+      <div class="seg" id="measure">
+        <button data-m="probability">Fraud probability</button>
+        <button data-m="score">Risk score (scales with €)</button>
+      </div>
+      <p class="muted small" id="measure-help"></p>
+      <label class="field">⚠️ Warn me by text at <b id="warn-val"></b>
+        <input type="range" id="warn" min="0" max="100" step="1" class="slider warn"></label>
+      <label class="field">🔐 Ask me to verify at <b id="verify-val"></b>
+        <input type="range" id="verify" min="0" max="100" step="1" class="slider verify"></label>
+      <label class="field">⛔ Cancel the order at <b id="cancel-val"></b>
+        <input type="range" id="cancel" min="0" max="100" step="1" class="slider cancel"></label>
+      <div class="band" id="band"></div>
+    </div>
+  </section>
+
+  <!-- ============ MIDDLE: Claude + orders ============ -->
+  <section class="col wide">
+    <div class="panel chat-panel">
+      <h2>Shop with Claude</h2>
+      <div class="chat" id="chat"></div>
+      <div class="quick" id="quick">
+        <button data-msg="It's my weekly restock — please check what's due and buy it.">🛒 Weekly restock</button>
+        <button data-msg="Buy me wireless headphones under €100">🎧 Headphones under €100</button>
+        <button data-msg="Find me a laptop for uni under €1,500">💻 Laptop under €1,500</button>
+        <button data-scenario="hijack" class="danger">🕵️ Simulate hijacked agent</button>
+        <button data-scenario="stolen" class="danger">💳 Simulate stolen card</button>
+      </div>
+      <form class="composer" id="composer">
+        <input id="msg" placeholder="Ask Claude to buy something… e.g. 'flowers for my mum under €40'" autocomplete="off">
+        <button class="btn primary" type="submit">Send</button>
+      </form>
+    </div>
+
+    <div class="panel">
+      <div class="row-between"><h2>Payments</h2><div class="stats" id="stats"></div></div>
+      <div id="orders"></div>
+    </div>
+  </section>
+
+  <!-- ============ RIGHT: phone ============ -->
+  <section class="col">
+    <div class="phone">
+      <div class="notch"></div>
+      <div class="phone-head"><span id="phone-time"></span><span>Messages · Your bank</span></div>
+      <div class="phone-body" id="phone"></div>
+    </div>
+    <div class="panel">
+      <h2>What Claude learned about <span id="consumer-name"></span></h2>
+      <div id="routine"></div>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast"></div>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
