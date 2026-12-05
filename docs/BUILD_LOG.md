@@ -83,3 +83,11 @@ One entry per phase. Newest entries go at the bottom.
 - **Contents:** Next.js 16.5 app in `apps/web` (App Router, `src/`), Tailwind v4 theme from the design tokens, Space Grotesk and JetBrains Mono via `next/font`, UI components (Button, Card, Pill, Stat, Meter, Icon), sidebar shell (wraps below 900px), `/login` placeholder, auth middleware, placeholder Overview.
 - **Tests:** 8 passing (Vitest + Testing Library, jsdom). `pnpm --filter @agent-wallet/web build` succeeds.
 - **Deferred to Phase 7:** the data layer, the rest of the components, real auth actions, onboarding redirect, the realtime feeds.
+
+## Phase 07 — Web app pages (part 1)
+
+- **Date:** 2026-12-05
+- **Branch:** `phase/07-web-pages`
+- **Done:** Ledger (filters, cursor paging, responsive table), Approvals (live countdown, approve/decline via Human API), Agents (create with one-time key, revoke), Settings (limits, kill switch with native dialog), Onboarding (SEPA setup intent, confirm funding, plan steps), Overview shell.
+- **Tests:** 13 passing across UI, approval card and euro input. Web build passes with all routes.
+- **Still open for Phase 7:** Stripe Payment Element in onboarding, Realtime on Overview/Ledger/Approvals, Transfers and Marketplace pages, Playwright E2E with PAYMENTS_MODE guard, axe checks, Lighthouse scores.

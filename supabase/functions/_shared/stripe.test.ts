@@ -37,8 +37,15 @@ Deno.test('accepts test-mode secret and restricted keys', () => {
 });
 
 Deno.test('"not enabled" from the token helper is the only fallback trigger', () => {
-  assert(isSptNotEnabled(new StripeFeatureError('Shared Payment Tokens are not enabled for this account')));
-  assertEquals(isSptNotEnabled(new StripeFeatureError('Missing required param: usage_limits.')), false);
+  assert(
+    isSptNotEnabled(
+      new StripeFeatureError('Shared Payment Tokens are not enabled for this account'),
+    ),
+  );
+  assertEquals(
+    isSptNotEnabled(new StripeFeatureError('Missing required param: usage_limits.')),
+    false,
+  );
   assertEquals(isSptNotEnabled(new Error('not enabled')), false);
 });
 
@@ -55,7 +62,9 @@ Deno.test('SPT path: charges with the granted token and mandate metadata', async
       },
     } as unknown as Stripe;
     const fetchOk = (() =>
-      Promise.resolve(new Response(JSON.stringify({ id: 'spt_test_1' }), { status: 200 }))) as typeof fetch;
+      Promise.resolve(
+        new Response(JSON.stringify({ id: 'spt_test_1' }), { status: 200 }),
+      )) as typeof fetch;
     const r = await chargePurchase(
       fakeStripe,
       { amountCents: 4290, mandateId: 'm1', offerId: 'o1', idempotencyKey: 'k-spt-1' },
@@ -85,7 +94,12 @@ Deno.test('fallback path: SPT not enabled, charges a standard test PaymentIntent
     } as unknown as Stripe;
     const notEnabled = (() =>
       Promise.resolve(
-        new Response(JSON.stringify({ error: { message: 'Shared Payment Tokens are not enabled for this account' } }), { status: 400 }),
+        new Response(
+          JSON.stringify({
+            error: { message: 'Shared Payment Tokens are not enabled for this account' },
+          }),
+          { status: 400 },
+        ),
       )) as typeof fetch;
     const r = await chargePurchase(
       fakeStripe,
@@ -104,11 +118,22 @@ Deno.test('fallback path: SPT not enabled, charges a standard test PaymentIntent
 Deno.test('other token errors are not swallowed', async () => {
   setKey('sk_test_' + 'x'.repeat(24));
   try {
-    const fakeStripe = { paymentIntents: { create: () => Promise.resolve({ id: 'x' }) } } as unknown as Stripe;
+    const fakeStripe = {
+      paymentIntents: { create: () => Promise.resolve({ id: 'x' }) },
+    } as unknown as Stripe;
     const broken = (() =>
-      Promise.resolve(new Response(JSON.stringify({ error: { message: 'Missing required param: usage_limits.' } }), { status: 400 }))) as typeof fetch;
+      Promise.resolve(
+        new Response(
+          JSON.stringify({ error: { message: 'Missing required param: usage_limits.' } }),
+          { status: 400 },
+        ),
+      )) as typeof fetch;
     await assertRejects(() =>
-      chargePurchase(fakeStripe, { amountCents: 100, mandateId: 'm', offerId: 'o', idempotencyKey: 'k-err-1' }, broken),
+      chargePurchase(
+        fakeStripe,
+        { amountCents: 100, mandateId: 'm', offerId: 'o', idempotencyKey: 'k-err-1' },
+        broken,
+      ),
     );
   } finally {
     setKey(ORIGINAL_KEY);
@@ -116,24 +141,56 @@ Deno.test('other token errors are not swallowed', async () => {
 });
 
 Deno.test('webhook signature: a forged signature is rejected', async () => {
-  const stripe = new Stripe('sk_test_' + 'x'.repeat(24), { httpClient: Stripe.createFetchHttpClient() });
-  const payload = JSON.stringify({ id: 'evt_1', object: 'event', type: 'payment_intent.succeeded', data: { object: {} } });
+  const stripe = new Stripe('sk_test_' + 'x'.repeat(24), {
+    httpClient: Stripe.createFetchHttpClient(),
+  });
+  const payload = JSON.stringify({
+    id: 'evt_1',
+    object: 'event',
+    type: 'payment_intent.succeeded',
+    data: { object: {} },
+  });
   const err = await assertRejects(() =>
-    stripe.webhooks.constructEventAsync(payload, 't=1,v1=deadbeef', 'whsec_test', undefined, Stripe.createSubtleCryptoProvider()),
+    stripe.webhooks.constructEventAsync(
+      payload,
+      't=1,v1=deadbeef',
+      'whsec_test',
+      undefined,
+      Stripe.createSubtleCryptoProvider(),
+    ),
   );
   assert(err instanceof Error);
   assert(/signature/i.test(err.message));
 });
 
 Deno.test('webhook signature: a correctly signed payload verifies', async () => {
-  const stripe = new Stripe('sk_test_' + 'x'.repeat(24), { httpClient: Stripe.createFetchHttpClient() });
-  const payload = JSON.stringify({ id: 'evt_2', object: 'event', type: 'payment_intent.succeeded', data: { object: {} } });
+  const stripe = new Stripe('sk_test_' + 'x'.repeat(24), {
+    httpClient: Stripe.createFetchHttpClient(),
+  });
+  const payload = JSON.stringify({
+    id: 'evt_2',
+    object: 'event',
+    type: 'payment_intent.succeeded',
+    data: { object: {} },
+  });
   // Stripe signature scheme: HMAC-SHA256 over "<timestamp>.<payload>", using the endpoint secret.
   const t = Math.floor(Date.now() / 1000);
-  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode('whsec_test'), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode('whsec_test'),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign'],
+  );
   const mac = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`${t}.${payload}`));
   const v1 = [...new Uint8Array(mac)].map((b) => b.toString(16).padStart(2, '0')).join('');
   const header = `t=${t},v1=${v1}`;
-  const event = await stripe.webhooks.constructEventAsync(payload, header, 'whsec_test', undefined, Stripe.createSubtleCryptoProvider());
+  const event = await stripe.webhooks.constructEventAsync(
+    payload,
+    header,
+    'whsec_test',
+    undefined,
+    Stripe.createSubtleCryptoProvider(),
+  );
   assertEquals(event.id, 'evt_2');
 });

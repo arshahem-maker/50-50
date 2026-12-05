@@ -9,16 +9,35 @@ Deno.test('top-up allowed when under both caps', () => {
 });
 
 Deno.test('per-day count blocks a second top-up', () => {
-  assertEquals(topupAllowed(policy, { pendingCents: 0, topupsToday: 1 }), { ok: false, reason: 'CAP_PER_DAY' });
+  assertEquals(topupAllowed(policy, { pendingCents: 0, topupsToday: 1 }), {
+    ok: false,
+    reason: 'CAP_PER_DAY',
+  });
 });
 
 Deno.test('unsettled cap counts pending money, including the new amount', () => {
   assertEquals(topupAllowed(policy, { pendingCents: 10000, topupsToday: 0 }), { ok: true });
-  assertEquals(topupAllowed(policy, { pendingCents: 10001, topupsToday: 0 }), { ok: false, reason: 'CAP_UNSETTLED' });
+  assertEquals(topupAllowed(policy, { pendingCents: 10001, topupsToday: 0 }), {
+    ok: false,
+    reason: 'CAP_UNSETTLED',
+  });
 });
 
-const base: TopupPolicy = { mode: 'auto', thresholdCents: 10000, amountCents: 20000, maxPerDay: 1, unsettledCapCents: 30000, weekday: null };
-const state: TopupState = { balanceCents: 9999, pendingCents: 0, topupsToday: 0, topupsThisWeek: 0, weekdayRome: 1 };
+const base: TopupPolicy = {
+  mode: 'auto',
+  thresholdCents: 10000,
+  amountCents: 20000,
+  maxPerDay: 1,
+  unsettledCapCents: 30000,
+  weekday: null,
+};
+const state: TopupState = {
+  balanceCents: 9999,
+  pendingCents: 0,
+  topupsToday: 0,
+  topupsThisWeek: 0,
+  weekdayRome: 1,
+};
 
 Deno.test('auto mode tops up only below the threshold', () => {
   assertEquals(autoTopupDue(base, state), true);

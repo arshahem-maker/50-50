@@ -18,7 +18,8 @@ export interface TopupState {
   weekdayRome: number;
 }
 
-export type TopupDecision = { ok: true } | { ok: false; reason: 'CAP_UNSETTLED' | 'CAP_PER_DAY' | 'NOT_DUE' };
+export type TopupDecision =
+  { ok: true } | { ok: false; reason: 'CAP_UNSETTLED' | 'CAP_PER_DAY' | 'NOT_DUE' };
 
 /** Checks the unsettled cap and the per-day count. SEPA settles in days, so pending money counts. */
 export function topupAllowed(

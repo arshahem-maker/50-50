@@ -310,7 +310,10 @@ async function purchase(admin: Admin, ctx: AgentContext, req: Request): Promise<
     idempotencyKey: key,
   });
   await admin.from('idempotency_keys').update({ request_hash: hash }).eq('key', key);
-  return json({ ledgerId: result.ledgerId, status: 'settled', paymentPath: result.path, reasons }, 201);
+  return json(
+    { ledgerId: result.ledgerId, status: 'settled', paymentPath: result.path, reasons },
+    201,
+  );
 }
 
 async function transfer(admin: Admin, ctx: AgentContext, req: Request): Promise<Response> {

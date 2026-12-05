@@ -25,7 +25,10 @@ export function Meter({ label, value, max }: { label: string; value: number; max
         aria-valuenow={pct}
         className="h-2 overflow-hidden rounded-pill bg-panel2"
       >
-        <div className="h-full bg-cyan transition-[width] duration-500" style={{ width: `${pct}%` }} />
+        <div
+          className="h-full bg-cyan transition-[width] duration-500"
+          style={{ width: `${pct}%` }}
+        />
       </div>
     </div>
   );
