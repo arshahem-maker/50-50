@@ -1,7 +1,11 @@
-"""Train the fraud model on the Sparkov dataset (Kaggle: "Credit Card Transactions Fraud Detection Dataset").
+"""Train the general fraud model on the Sparkov dataset
+(Kaggle: "Credit Card Transactions Fraud Detection Dataset" by Kartik Shenoy).
 
-Put fraudTrain.csv and fraudTest.csv in ./data/ then run:  python train.py
-Writes model.pkl (model + calibrator) and metrics.json (shown in the app's "Model performance" tab).
+    py train.py                 # uses data/fraudTrain.csv + data/fraudTest.csv
+    py train.py archive.zip     # or Kaggle's download as-is (zip containing both CSVs)
+    py train.py archive.zip --sample 0.3   # quicker run on 30% of the cards
+
+Writes model.pkl (model + calibrator) and metrics.json. Restart the app to use them.
 """
 import json
 import pickle
@@ -20,11 +24,43 @@ from risk import DEFAULT_COSTS, decide_vec
 COLS = ["cc_num", "trans_num", "trans_date_trans_time", "amt", "category", "lat", "long",
         "merch_lat", "merch_long", "city_pop", "dob", "is_fraud"]
 
+import os
+import zipfile
+
 t0 = time.time()
-data_dir = sys.argv[1] if len(sys.argv) > 1 else "data"
-tr = pd.read_csv(f"{data_dir}/fraudTrain.csv", usecols=COLS).assign(split="train")
-te = pd.read_csv(f"{data_dir}/fraudTest.csv", usecols=COLS).assign(split="test")
-print(f"Loaded {len(tr):,} train + {len(te):,} test rows ({time.time()-t0:.0f}s)")
+args = [a for a in sys.argv[1:] if not a.startswith("--")]
+sample = float(sys.argv[sys.argv.index("--sample") + 1]) if "--sample" in sys.argv else 1.0
+if "--sample" in sys.argv:
+    args = [a for a in args if a != sys.argv[sys.argv.index("--sample") + 1]]
+src = args[0] if args else "data"
+
+
+def load(name):
+    if src.lower().endswith(".zip"):
+        with zipfile.ZipFile(src) as z:
+            member = next((m for m in z.namelist() if m.endswith(name)), None)
+            if member is None:
+                sys.exit(f"{name} not found inside {src} (contains: {z.namelist()[:5]})")
+            with z.open(member) as f:
+                return pd.read_csv(f, usecols=COLS)
+    path = os.path.join(src, name)
+    if not os.path.exists(path):
+        sys.exit(f"Can't find {path}. Download the dataset from Kaggle and run: py train.py archive.zip")
+    return pd.read_csv(path, usecols=COLS)
+
+
+print("Loading data…")
+tr = load("fraudTrain.csv").assign(split="train")
+te = load("fraudTest.csv").assign(split="test")
+print(f"Loaded {len(tr):,} train rows ({tr.is_fraud.sum():,} fraud) + {len(te):,} test rows "
+      f"({te.is_fraud.sum():,} fraud) in {time.time()-t0:.0f}s")
+if (len(tr), len(te)) != (1296675, 555719):
+    print("  note: the full Kaggle dataset has 1,296,675 + 555,719 rows; yours differs")
+if sample < 1.0:
+    cards = tr.cc_num.drop_duplicates().sample(frac=sample, random_state=0)
+    tr, te = tr[tr.cc_num.isin(cards)], te[te.cc_num.isin(cards)]
+    print(f"  sampled {sample:.0%} of cards -> {len(tr):,} + {len(te):,} rows")
+print("Building features (velocity per card takes a minute or two)…")
 
 # Build features on both together so velocity features see the full card history
 df = build_features(pd.concat([tr, te], ignore_index=True))
