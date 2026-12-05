@@ -11,7 +11,8 @@ class StripeService:
         self.sk = os.getenv("STRIPE_SECRET_KEY", "")
         self.pk = os.getenv("STRIPE_PUBLISHABLE_KEY", "")
         # Only test keys are accepted: this demo must never move real money.
-        self.live = self.sk.startswith("sk_test_") and self.pk.startswith("pk_test_")
+        self.live = (self.sk.startswith("sk_test_") and self.pk.startswith("pk_test_")
+                     and len(self.sk) > 20 and len(self.pk) > 20 and "..." not in self.sk + self.pk)  # not placeholders
         self.customer_id = None
         self.pm = None  # saved payment method (dict)
         if self.live:
