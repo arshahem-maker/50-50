@@ -1,24 +1,10 @@
-import { NextResponse, type NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 
 /**
- * Protects every route except /login. Session check uses the Supabase auth cookie.
- * Onboarding redirect (users who are not onboarded go to /onboarding) is added with the data layer in Phase 7.
+ * Public access: the sign-in gate is removed. Pages load without an account, and personal data pages show
+ * their empty states. Re-add a session check here when accounts are required again.
  */
-export function middleware(req: NextRequest) {
-  const { pathname } = req.nextUrl;
-  if (
-    pathname.startsWith('/login') ||
-    pathname.startsWith('/_next') ||
-    pathname === '/favicon.ico'
-  ) {
-    return NextResponse.next();
-  }
-  const hasSession = req.cookies.getAll().some((c) => c.name.includes('auth-token'));
-  if (!hasSession) {
-    const url = req.nextUrl.clone();
-    url.pathname = '/login';
-    return NextResponse.redirect(url);
-  }
+export function middleware() {
   return NextResponse.next();
 }
 
