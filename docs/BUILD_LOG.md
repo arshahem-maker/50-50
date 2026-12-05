@@ -168,3 +168,17 @@ One entry per phase. Newest entries go at the bottom.
 - **Not verified live:** concurrent top-ups, approval-race and webhook-failure cases need the live stack. Covered by reasoning and unit tests only.
 - **Not changed:** leaked-password protection is a dashboard setting on Auth. The advisor still reports it.
 - **Decisions:** ADR 0009.
+
+## Fraud & Risk integration — Phase 0 findings (preflight)
+
+- **Date:** 2026-12-05. Branch `main` at `bdad33f`, clean. Linked project `pvbstfycgvcbktqzrang` (agent-wallet). Not Zeta.
+- **Gate on main:** `pnpm i --frozen-lockfile`, `lint`, `typecheck`, `test` all pass.
+- **Latest migration:** `20261205000011_audit_followups.sql`. This phase adds `20261205000012_risk_checks.sql`. Next ADR number: 0010.
+- **Risk secrets on production:** `RISK_MODEL_URL` and `RISK_MODEL_TOKEN` are **not set**. The app runs on the rules stub.
+- **Discrepancy (secret exposure):** the Phase 0 secret check printed the names and stored values of every production Supabase secret into the session transcript. Nothing was written to the repo. Treat the listed production secrets as exposed and rotate them: `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_DB_URL`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `TOPUP_RUNNER_SECRET`, `SUPABASE_SECRET_KEYS`, `SUPABASE_JWKS`. The list command was run without a filter and should not be repeated.
+- **Discrepancy (FK target):** the spec says `user_id references auth.users`. The repo's tables reference `public.profiles(id)`. `risk_checks` follows the repo.
+- **Discrepancy (source value):** the spec uses `fail_closed`. The shared client returns `fallback` with `modelVersion: "fail-closed"`. The recorder maps `fallback` to `fail_closed`. The client's return shape is unchanged.
+- **Schema (verified in migrations):** `approvals`(id, user_id, agent_id, action jsonb, reason_codes text[], risk_score numeric(4,3), status, expires_at, decided_at, created_at). `ledger_entries`(id, user_id, agent_id, kind, amount_cents bigint, counterparty_label, mandate_id, approval_id, request_text, risk_score numeric(4,3), reason_codes, decision, status, stripe_ref, created_at; append-only). `agents`(id, owner_id, name, status active|revoked, last_seen_at, created_at). `mandates`(id, user_id, agent_id, intent_text, max_cents, merchant_id, category, expires_at, single_use, status, stripe_token_id, created_at). `merchants`(id, name, category, verified, trust_score, is_demo, created_at). `wallets`(id, user_id unique, balance_cents, pending_cents, currency EUR, created_at). Every table has RLS; clients get select only on their own rows, and money tables are service-role writes only.
+- **Human API:** `supabase/functions/human-api/index.ts`. Single `Deno.serve` router on `routeOf(req, FUNCTION_NAME)`. Auth: `requireUser` reads the bearer JWT and calls `userIdFromJwt`. Errors use `AgentWalletError` through `errorResponse`. Routes: `PUT /policy`, `POST /agents`, `POST /agents/:id/revoke`, `POST /approvals/:id/decide`, `POST /kill-switch`, `POST /setup-intent`, `POST /confirm-funding`, `POST /topup`, `POST /transfers`.
+- **Risk callers:** `scoreRisk()` is called from `agent-api` (purchase, transfer) and from `risk-score` (service-role debug route). No other path.
+- **Web data path:** server components read through `createServerSupabase()` (`apps/web/src/lib/supabase-server.ts`), as `settings/page.tsx` does. Client writes go through `apps/web/src/lib/human-api.ts`.
