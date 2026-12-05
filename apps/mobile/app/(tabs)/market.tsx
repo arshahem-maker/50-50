@@ -1,6 +1,6 @@
+import { colors } from '@agent-wallet/tokens';
 import { ScrollView, Text, View } from 'react-native';
 
-import { colors } from '@agent-wallet/tokens';
 
 /** Market tab. Live data reads through the same RLS-scoped queries as the web app (Phase 8 part 3). */
 export default function MarketScreen() {
