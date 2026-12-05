@@ -193,9 +193,10 @@ Deno.test({
     const si = await call('human-api/setup-intent', { method: 'POST', jwt, body: '{}' });
     assertEquals(si.status, 200);
     assertExists(si.body.clientSecret);
+    // Transfers are implemented: an empty body is a validation error, not a stub.
     assertEquals(
       (await call('human-api/transfers', { method: 'POST', jwt, body: '{}' })).status,
-      501,
+      400,
     );
   },
 });
