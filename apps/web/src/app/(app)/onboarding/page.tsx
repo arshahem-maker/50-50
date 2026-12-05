@@ -5,6 +5,7 @@ import { useState, useTransition } from 'react';
 import { Button, Card, Pill } from '@/components/ui';
 import { accessToken } from '@/lib/session';
 import { humanApi, HumanApiError } from '@/lib/human-api';
+import { SepaSetup } from '@/components/sepa-setup';
 
 const STEPS = ['Connect bank', 'Starting balance', 'Top-up plan', 'Done'] as const;
 
@@ -14,7 +15,7 @@ const STEPS = ['Connect bank', 'Starting balance', 'Top-up plan', 'Done'] as con
  */
 export default function OnboardingPage() {
   const [step, setStep] = useState(0);
-  const [setupIntentId, setSetupIntentId] = useState<string | null>(null);
+  const [clientSecret, setClientSecret] = useState<string | null>(null);
   const [ibanLast4, setIbanLast4] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -23,18 +24,18 @@ export default function OnboardingPage() {
     start(async () => {
       setError(null);
       try {
-        const res = await humanApi<{ setupIntentId: string }>(
+        const res = await humanApi<{ setupIntentId: string; clientSecret: string }>(
           await accessToken(),
           'POST',
           '/setup-intent',
         );
-        setSetupIntentId(res.setupIntentId);
+        setClientSecret(res.clientSecret);
       } catch (err) {
         setError(err instanceof HumanApiError ? err.message : 'Could not start bank setup');
       }
     });
 
-  const confirm = () =>
+  const confirm = (id: string) =>
     start(async () => {
       setError(null);
       try {
@@ -42,7 +43,7 @@ export default function OnboardingPage() {
           await accessToken(),
           'POST',
           '/confirm-funding',
-          { setupIntentId },
+          { setupIntentId: id },
         );
         setIbanLast4(res.ibanLast4);
         setStep(1);
@@ -84,18 +85,18 @@ export default function OnboardingPage() {
           <p className="text-muted">
             Connect your bank once with SEPA Direct Debit. Agents never see your bank details.
           </p>
-          {setupIntentId === null ? (
+          {clientSecret === null ? (
             <Button className="mt-4" disabled={pending} onClick={startSetup}>
               Connect bank
             </Button>
           ) : (
-            <div className="mt-4 flex flex-col gap-3">
-              <p className="text-sm text-muted">
-                Confirm the mandate with your bank details, then continue.
-              </p>
-              <Button disabled={pending} onClick={confirm}>
-                I have confirmed my bank
-              </Button>
+            <div className="mt-4">
+              <SepaSetup
+                clientSecret={clientSecret}
+                onConfirmed={(id) => {
+                  confirm(id);
+                }}
+              />
             </div>
           )}
         </Card>
