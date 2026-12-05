@@ -151,3 +151,13 @@ A burst of purchases can't make itself "routine".
 - Single user, kept in memory: restarting the server resets it.
 - Text messages are shown on the on-screen phone. Real SMS would need e.g. Twilio.
 - The Stripe calls were tested against a stand-in, not Stripe's servers. Do one full run with your test keys before presenting.
+
+## Deploying behind the Agent Wallet website
+
+- `GET /health` returns `{"status":"ok", ...}` with no auth, for monitoring.
+- `POST /risk/score` requires `Authorization: Bearer <RISK_MODEL_TOKEN>` when the token is set. The comparison is constant-time.
+- The service refuses to start on a non-loopback `HOST` without `RISK_MODEL_TOKEN`.
+- Browser access is off by default. Set `CORS_ALLOW_ORIGINS` (comma-separated) to allow specific origins.
+- Container: `docker build -t checkout-guard .` (see `Dockerfile`). Full steps: `docs/runbooks/fraud-risk-checkout-guard.md` in the Agent Wallet repository.
+- Tests: `pytest -q tests`.
+

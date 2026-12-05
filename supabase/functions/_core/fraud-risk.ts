@@ -27,7 +27,7 @@ export const SUMMARY_TOP_REASONS = 8;
 
 /** One audit row as the API returns it (camelCase). */
 export const RiskCheckRowSchema = z.object({
-  id: z.string().uuid(),
+  id: z.uuid(),
   action: z.enum(RISK_CHECK_ACTIONS),
   amountCents: z.number().int().nonnegative(),
   score: z.number().min(0).max(1),

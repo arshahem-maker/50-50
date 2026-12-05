@@ -29,3 +29,23 @@ export const REASON_LABEL: Record<string, string> = {
   UNUSUAL_TIME_FOR_USER: 'Unusual time for you',
   FRAUD_PATTERN_MATCH: 'Matches known fraud patterns',
 };
+
+/** Tone for each reason code. Every code in REASON_LABEL has a tone; a test enforces it. */
+export const REASON_TONE: Record<string, 'cyan' | 'violet' | 'mint' | 'amber' | 'coral' | 'muted'> = {
+  HIGH_RISK: 'coral',
+  FRAUD_PATTERN_MATCH: 'coral',
+  PAYMENT_REDIRECT_INTENT: 'coral',
+  KILL_SWITCH: 'coral',
+  OUTSIDE_MANDATE: 'coral',
+  RISK_SERVICE_UNAVAILABLE: 'coral',
+  ELEVATED_RISK: 'amber',
+  BURST_ACTIVITY: 'amber',
+  AMOUNT_ABOVE_AVERAGE: 'amber',
+  NEW_COUNTERPARTY: 'amber',
+  NEW_MERCHANT_FOR_USER: 'amber',
+  UNUSUAL_CATEGORY_FOR_USER: 'amber',
+  UNUSUAL_TIME_FOR_USER: 'amber',
+  UNVERIFIED_MERCHANT: 'amber',
+  ABOVE_SILENT_LIMIT: 'amber',
+  DAILY_CAP: 'violet',
+};

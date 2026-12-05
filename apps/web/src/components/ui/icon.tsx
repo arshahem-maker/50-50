@@ -8,6 +8,7 @@ const paths: Record<string, string> = {
   approvals: 'M5 12l4 4 10-10',
   account: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c1-4 4-6 8-6s7 2 8 6',
   settings: 'M12 15a3 3 0 100-6 3 3 0 000 6zM4 12h2M18 12h2M12 4v2M12 18v2',
+  risk: 'M12 3l7 4v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V7l7-4zM8.5 12h2l1.5-3 2 6 1.5-3h1',
 };
 
 export function Icon({

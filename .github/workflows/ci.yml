@@ -148,3 +148,16 @@ jobs:
             echo "Secret-like string found in the client bundle"; exit 1
           fi
           echo "client bundle clean"
+
+  checkout-guard:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: checkout-guard
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt pytest
+      - run: pytest -q tests
