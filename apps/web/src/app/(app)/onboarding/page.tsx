@@ -45,7 +45,7 @@ export default function OnboardingPage() {
           await accessToken(),
           'POST',
           '/confirm-funding',
-          { setupIntentId },
+          { setupIntentId: id },
         );
         setIbanLast4(res.ibanLast4);
         setStep(1);
