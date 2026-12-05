@@ -25,3 +25,21 @@ One entry per phase. Newest entries go at the bottom.
 ### Skipped / deferred
 
 - None in Phase 0 itself.
+
+## Phase 01 — Monorepo scaffold, README, CI
+
+- **Date:** 2026-12-05
+- **PR:** [#3](https://github.com/arshahem-maker/50-50/pull/3), squash-merged. Branch protection on `main` requires `lint`, `typecheck` and `unit`.
+- **Decisions:** ADR 0002. TypeScript pinned to 5.9.3 because `typescript-eslint` does not yet accept TypeScript 7. `eslint-plugin-react` removed until Phase 6.
+- **Skipped / deferred:** `react/jsx-key` rule (needs the web app). `pnpm build` is a no-op until apps exist.
+
+## Phase 02 — Supabase project, schema, RLS, money functions, DB tests
+
+- **Date:** 2026-12-05
+- **Branch:** `phase/02-database`
+- **Project:** `agent-wallet`, ref `pvbstfycgvcbktqzrang`, eu-central-1, free plan, `ACTIVE_HEALTHY`. Zeta untouched.
+- **Migrations:** six files, applied locally (`db reset`) and remotely (MCP `apply_migration`, same SQL).
+- **Tests:** pgTAP 27 + 28 passing; concurrency test passing.
+- **Advisors (remote):** no WARN or ERROR in security; FK index INFO cleared; one intentional INFO (`idempotency_keys` RLS without policy).
+- **Decisions:** ADR 0004.
+- **Deferred:** Stripe-specific top-up behaviour (Phase 5). Remote seed is not applied (demo data is local only).

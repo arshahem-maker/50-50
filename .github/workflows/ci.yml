@@ -51,3 +51,33 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm test
+
+  db:
+    name: db
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.1.0
+      - run: pnpm install --frozen-lockfile
+      - name: Start local Supabase
+        run: supabase start
+      - name: Reset database from migrations and seed
+        run: supabase db reset
+      - name: pgTAP tests
+        run: supabase test db
+      - name: Concurrency smoke test
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client >/dev/null
+          ./supabase/tests/concurrency.sh
+      - name: Generated types are up to date
+        run: |
+          pnpm gen:types
+          git diff --exit-code packages/supabase/src/database.types.ts
