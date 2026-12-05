@@ -18,6 +18,7 @@ import { requestHash, requireIdempotencyKey } from '../_shared/idempotency.ts';
 import { FixedWindowRateLimiter } from '../_shared/rate-limit.ts';
 import { rankOffers, type OfferRow } from '../_shared/offers.ts';
 import { scoreRisk, type RiskAssessment } from '../_shared/risk-client.ts';
+import { recordRiskCheck } from '../_shared/risk-record.ts';
 import { adminClient } from '../_shared/supabase.ts';
 import { executePurchase } from '../_shared/purchase.ts';
 import { notifyApproval } from '../_shared/push.ts';
@@ -284,6 +285,15 @@ async function purchase(admin: Admin, ctx: AgentContext, req: Request): Promise<
     silentCap: lim.silentCap,
     paused: lim.paused,
   });
+  await recordRiskCheck(admin, {
+    userId: ctx.ownerId,
+    agentId: ctx.agentId,
+    action: 'purchase',
+    amountCents: amount,
+    merchantId: String(offer.merchant_id),
+    assessment: risk,
+    decision: decision.tier,
+  });
   const reasons = uniqueReasons(decision.reasons, risk.reasons as ReasonCode[]);
   log('info', 'purchase.decided', {
     tier: decision.tier,
@@ -422,6 +432,15 @@ async function transfer(admin: Admin, ctx: AgentContext, req: Request): Promise<
     dailyCap: lim.dailyCap,
     silentCap: lim.silentCap,
     paused: lim.paused,
+  });
+  await recordRiskCheck(admin, {
+    userId: ctx.ownerId,
+    agentId: ctx.agentId,
+    action: 'transfer',
+    amountCents: amount,
+    counterpartyUserId: target.id,
+    assessment: risk,
+    decision: decision.tier,
   });
   const reasons = uniqueReasons(decision.reasons, risk.reasons as ReasonCode[]);
 

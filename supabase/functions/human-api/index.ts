@@ -16,6 +16,7 @@ import { log } from '../_shared/logger.ts';
 import { adminClient, userIdFromJwt } from '../_shared/supabase.ts';
 import { activateFunding, runTopup, sepaLast4 } from '../_shared/funding.ts';
 import { executePurchase } from '../_shared/purchase.ts';
+import { riskChecks, riskProbe, riskStatus, riskSummary } from '../_shared/risk-api.ts';
 import { stripeClient } from '../_shared/stripe.ts';
 import type Stripe from 'npm:stripe@23.2.0';
 
@@ -326,6 +327,11 @@ Deno.serve(async (req) => {
       return await confirmFunding(admin, userId, req);
     if (method === 'POST' && route === '/topup') return await manualTopup(admin, userId, req);
     if (method === 'POST' && route === '/transfers') return await humanTransfer(admin, userId, req);
+
+    if (method === 'GET' && route === '/risk/summary') return await riskSummary(admin, userId, req);
+    if (method === 'GET' && route === '/risk/checks') return await riskChecks(admin, userId, req);
+    if (method === 'GET' && route === '/risk/status') return await riskStatus(admin, userId);
+    if (method === 'POST' && route === '/risk/probe') return await riskProbe(admin, userId);
 
     const revoke = /^\/agents\/([^/]+)\/revoke$/.exec(route);
     if (method === 'POST' && revoke?.[1] !== undefined) {
