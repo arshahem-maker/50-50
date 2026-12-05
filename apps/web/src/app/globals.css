@@ -1,19 +1,32 @@
 @import 'tailwindcss';
 
-/* Design tokens from packages/tokens (design/v1). Dark theme only in v1. */
+/*
+ * Kyvra palette (ADR 0012). Token names are kept from design/v1 so every component re-themes without edits;
+ * the semantic roles stay: cyan = primary action, violet = policy/system, mint = success/silent,
+ * amber = needs approval, coral = blocked/danger. Text tones are darkened so body text meets WCAG AA 4.5:1
+ * on bg, panel and panel2. Raw brand colours (olive, sage, limestone, terracotta, mist, charcoal) are
+ * available for decoration and the landing page.
+ */
 @theme {
-  --color-bg: #05070e;
-  --color-panel: #0a0f1d;
-  --color-panel2: #0e1426;
-  --color-line: #18203a;
-  --color-text: #e8eef8;
-  --color-muted: #8c98ae;
-  --color-dim: #5d6982;
-  --color-cyan: #3ee6ff;
-  --color-violet: #8b7bff;
-  --color-mint: #5ef2c0;
-  --color-amber: #ffc46b;
-  --color-coral: #ff8a5b;
+  --color-bg: #eae5d9; /* Warm Limestone */
+  --color-panel: #f5f2eb;
+  --color-panel2: #d5dccb; /* Olive Mist */
+  --color-line: #cfc8b6;
+  --color-text: #292e2b; /* Charcoal */
+  --color-muted: #4f5550;
+  --color-dim: #575d57;
+  --color-cyan: #142d2a; /* Deep Olive: logo, buttons, CTA */
+  --color-violet: #4b5f43; /* deep Sage */
+  --color-mint: #2e6343;
+  --color-amber: #80520f;
+  --color-coral: #9a4430; /* deep Terracotta */
+
+  --color-olive: #142d2a;
+  --color-sage: #a7b89a;
+  --color-limestone: #eae5d9;
+  --color-terracotta: #b9755b;
+  --color-mist: #d5dccb;
+  --color-charcoal: #292e2b;
 
   --radius-card: 18px;
   --radius-control: 12px;
@@ -27,7 +40,7 @@
   html {
     background: var(--color-bg);
     color: var(--color-text);
-    color-scheme: dark;
+    color-scheme: light;
   }
   body {
     font-family: var(--font-sans);
@@ -44,4 +57,22 @@
       transition-duration: 0.01ms !important;
     }
   }
+}
+
+/*
+ * Navigation on Deep Olive. The app shell's sidebar re-scopes the tokens, so its existing utility classes
+ * (bg-panel, text-muted, hover:bg-panel2 …) render light-on-olive without touching the shell markup.
+ */
+aside:has(nav[aria-label='Main']) {
+  --color-panel: #142d2a;
+  --color-panel2: #1f3d39;
+  --color-line: #24423d;
+  --color-text: #eae5d9;
+  --color-muted: #d5dccb;
+  --color-dim: #a7b89a;
+  --color-cyan: #eae5d9;
+  color: var(--color-text);
+}
+aside:has(nav[aria-label='Main']) :focus-visible {
+  outline-color: #a7b89a;
 }

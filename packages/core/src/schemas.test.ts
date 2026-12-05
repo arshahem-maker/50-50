@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   BalanceResponseSchema,
+  ClaudeShopRequestSchema,
   CreateAgentRequestSchema,
   CreateMandateRequestSchema,
   DecideApprovalRequestSchema,
@@ -145,5 +146,23 @@ describe('Human API schemas', () => {
     expect(EuroInputSchema.parse('€25,50')).toBe(2550);
     const bad = EuroInputSchema.safeParse('twelve');
     expect(bad.success).toBe(false);
+  });
+});
+
+describe('ClaudeShopRequestSchema', () => {
+  it('accepts a request with a budget in cents', () => {
+    const ok = ClaudeShopRequestSchema.parse({ prompt: '  weekly groceries ', budgetCents: 5000 });
+    expect(ok.prompt).toBe('weekly groceries');
+  });
+  it('rejects empty prompts and budgets outside 1 to 500 euro', () => {
+    expect(ClaudeShopRequestSchema.safeParse({ prompt: '', budgetCents: 5000 }).success).toBe(
+      false,
+    );
+    expect(ClaudeShopRequestSchema.safeParse({ prompt: 'tv', budgetCents: 50001 }).success).toBe(
+      false,
+    );
+    expect(ClaudeShopRequestSchema.safeParse({ prompt: 'milk', budgetCents: 12.5 }).success).toBe(
+      false,
+    );
   });
 });

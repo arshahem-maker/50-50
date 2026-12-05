@@ -15,8 +15,9 @@ const mono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'Agent Wallet',
-  description: 'Connect a bank once. Let your agents buy and pay within limits you set.',
+  title: 'Kyvra: payments for AI agents',
+  description:
+    'Connect a bank once. Let your AI agents buy and pay within limits you set. Kyvra keeps the authority with you.',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

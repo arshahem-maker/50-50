@@ -120,18 +120,20 @@ pnpm dev            # run the apps
 
 Copy each `.env.example` to `.env.local` and fill it in. Never commit real values.
 
-| Variable                                                                                                                  | Where            | Purpose                                                       | Added in |
-| ------------------------------------------------------------------------------------------------------------------------- | ---------------- | ------------------------------------------------------------- | -------- |
-| `NEXT_PUBLIC_SUPABASE_URL`                                                                                                | web              | Supabase project URL                                          | Phase 6  |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`                                                                                    | web              | public client key                                             | Phase 6  |
-| `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`                                                                                      | web              | Stripe `pk_test_` key                                         | Phase 6  |
-| `NEXT_PUBLIC_FUNCTIONS_URL`                                                                                               | web              | Edge Functions base URL                                       | Phase 6  |
-| `EXPO_PUBLIC_SUPABASE_URL` / `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` / `EXPO_PUBLIC_FUNCTIONS_URL` / `EXPO_PUBLIC_WEB_URL` | mobile           | client config                                                 | Phase 8  |
-| `AGENT_WALLET_API_URL` / `AGENT_WALLET_API_KEY`                                                                           | MCP server       | agent API access                                              | Phase 9  |
-| `AGENT_WALLET_DEMO_API_KEY`                                                                                               | Vercel (server)  | demo agent key for "Buy with my agent"                        | ADR 0010 |
-| `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET` / `TOPUP_RUNNER_SECRET`                                                     | Supabase secrets | server-side Stripe and cron auth                              | Phase 5  |
-| `RISK_MODEL_URL` / `RISK_MODEL_TOKEN`                                                                                     | Supabase secrets | optional remote risk model                                    | Phase 4  |
-| `PAYMENTS_MODE`                                                                                                           | web e2e only     | `mock` for Playwright; refused against the production project | Phase 7  |
+| Variable                                                                                                                  | Where            | Purpose                                                       | Added in       |
+| ------------------------------------------------------------------------------------------------------------------------- | ---------------- | ------------------------------------------------------------- | -------------- |
+| `NEXT_PUBLIC_SUPABASE_URL`                                                                                                | web              | Supabase project URL                                          | Phase 6        |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`                                                                                    | web              | public client key                                             | Phase 6        |
+| `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`                                                                                      | web              | Stripe `pk_test_` key                                         | Phase 6        |
+| `NEXT_PUBLIC_FUNCTIONS_URL`                                                                                               | web              | Edge Functions base URL                                       | Phase 6        |
+| `EXPO_PUBLIC_SUPABASE_URL` / `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` / `EXPO_PUBLIC_FUNCTIONS_URL` / `EXPO_PUBLIC_WEB_URL` | mobile           | client config                                                 | Phase 8        |
+| `AGENT_WALLET_API_URL` / `AGENT_WALLET_API_KEY`                                                                           | MCP server       | agent API access                                              | Phase 9        |
+| `AGENT_WALLET_DEMO_API_KEY`                                                                                               | Vercel (server)  | demo agent key ("Buy with my agent", "Ask Claude")            | ADR 0010, 0012 |
+| `DEMO_ACCOUNT_PASSWORD`                                                                                                   | Vercel (server)  | password of the public demo account (`demo@kyvra.test`)       | ADR 0012       |
+| `ANTHROPIC_API_KEY`                                                                                                       | Vercel (server)  | Claude for "Ask Claude to shop" (`ANTHROPIC_MODEL` optional)  | ADR 0012       |
+| `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET` / `TOPUP_RUNNER_SECRET`                                                     | Supabase secrets | server-side Stripe and cron auth                              | Phase 5        |
+| `RISK_MODEL_URL` / `RISK_MODEL_TOKEN`                                                                                     | Supabase secrets | optional remote risk model                                    | Phase 4        |
+| `PAYMENTS_MODE`                                                                                                           | web e2e only     | `mock` for Playwright; refused against the production project | Phase 7        |
 
 Phase 1 has no runtime secrets.
 

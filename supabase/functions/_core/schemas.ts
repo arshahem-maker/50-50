@@ -66,6 +66,12 @@ export const ApprovalParamsSchema = z.object({ id: uuid });
 /** Web marketplace: ask the demo agent to buy one offer. Price and merchant are read server-side. */
 export const MarketplaceBuyRequestSchema = z.object({ offerId: uuid });
 
+/** "Ask Claude to shop": the human's request and the per-purchase budget that becomes the mandate. */
+export const ClaudeShopRequestSchema = z.object({
+  prompt: z.string().trim().min(3).max(500),
+  budgetCents: z.number().int().min(100).max(50000),
+});
+
 export const LedgerQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(25),
   cursor: z.string().max(200).optional(),

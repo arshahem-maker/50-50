@@ -192,3 +192,13 @@ One entry per phase. Newest entries go at the bottom.
 - **Tests:** core unit (per-user thresholds, schema bounds and order), web unit (risk bands, presets), pgTAP (anon can read the catalogue). Lint, typecheck and unit pass locally.
 - **Needs after merge:** run "Deploy Supabase"; set `AGENT_WALLET_DEMO_API_KEY` in Vercel (server-only) and redeploy.
 - **Decisions:** ADR 0010.
+
+## Kyvra brand, landing page, public demo account and Ask Claude to shop
+
+- **Date:** 2026-12-05
+- **Branch:** `feat/kyvra-demo`
+- **Added:** Kyvra landing page at `/` with "Try the live demo"; public test-mode demo account by migration (€1,000 test money, connected test bank, agent "Kyvra shopper"); live Overview (balance, today's spend, tiers, recent activity, sign out); "Ask Claude to shop" (mandate from the human's words and budget, Claude buys through the Agent API).
+- **Changed:** web theme to the Kyvra palette (light, WCAG AA text tones, Deep Olive navigation); marketplace purchases need a signed-in session.
+- **Tests:** core unit (Claude request schema); e2e smoke now expects the landing page. Lint, typecheck and unit pass locally.
+- **Needs after merge:** run "Deploy Supabase"; in Vercel set `DEMO_ACCOUNT_PASSWORD`, `AGENT_WALLET_DEMO_API_KEY` (new demo key) and `ANTHROPIC_API_KEY` (server-only), then redeploy.
+- **Decisions:** ADR 0012.
