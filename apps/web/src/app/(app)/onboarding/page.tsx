@@ -25,12 +25,13 @@ export default function OnboardingPage() {
     start(async () => {
       setError(null);
       try {
-        const res = await humanApi<{ setupIntentId: string }>(
+        const res = await humanApi<{ setupIntentId: string; clientSecret: string }>(
           await accessToken(),
           'POST',
           '/setup-intent',
         );
         setSetupIntentId(res.setupIntentId);
+        setClientSecret(res.clientSecret);
       } catch (err) {
         setError(err instanceof HumanApiError ? err.message : 'Could not start bank setup');
       }
@@ -86,18 +87,19 @@ export default function OnboardingPage() {
           <p className="text-muted">
             Connect your bank once with SEPA Direct Debit. Agents never see your bank details.
           </p>
-          {setupIntentId === null ? (
+          {clientSecret === null ? (
             <Button className="mt-4" disabled={pending} onClick={startSetup}>
               Connect bank
             </Button>
           ) : (
-            <div className="mt-4 flex flex-col gap-3">
-              <p className="text-sm text-muted">
-                Confirm the mandate with your bank details, then continue.
-              </p>
-              <Button disabled={pending} onClick={() => confirm(setupIntentId ?? '')}>
-                I have confirmed my bank
-              </Button>
+            <div className="mt-4">
+              <SepaSetup
+                clientSecret={clientSecret}
+                onConfirmed={(id) => {
+                  setSetupIntentId(id);
+                  confirm(id);
+                }}
+              />
             </div>
           )}
         </Card>
