@@ -715,6 +715,7 @@ export type Database = {
           p_mandate: string;
           p_offer: string;
           p_reasons: string[];
+          p_request_hash?: string;
           p_risk: number;
           p_stripe_ref: string;
           p_user: string;
@@ -738,6 +739,7 @@ export type Database = {
           p_idem: string;
           p_reasons: string[];
           p_request: string;
+          p_request_hash?: string;
           p_risk: number;
           p_to_user: string;
         };

@@ -315,8 +315,8 @@ async function purchase(admin: Admin, ctx: AgentContext, req: Request): Promise<
     reasons,
     decision: 'silent',
     idempotencyKey: key,
+    requestHash: hash,
   });
-  await admin.from('idempotency_keys').update({ request_hash: hash }).eq('key', key);
   return json(
     { ledgerId: result.ledgerId, status: 'settled', paymentPath: result.path, reasons },
     201,
@@ -446,9 +446,9 @@ async function transfer(admin: Admin, ctx: AgentContext, req: Request): Promise<
     p_reasons: reasons,
     p_decision: 'silent',
     p_idem: key,
+    p_request_hash: hash,
   });
   if (error !== null) throw mapMoneyError(error);
-  await admin.from('idempotency_keys').update({ request_hash: hash }).eq('key', key);
   return json({ ledgerId: data, status: 'settled', reasons }, 201);
 }
 

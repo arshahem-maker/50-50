@@ -136,3 +136,14 @@ One entry per phase. Newest entries go at the bottom.
   1. Security audit: RLS, keys, DEFINER functions
   2. API contract audit: 15 endpoints vs openapi.yaml + error codes
   3. Financial correctness: ledger arithmetic, daily cap, mandate scoping
+
+## Phase 13 — Money safety: idempotency and approval race
+
+- **Date:** 2026-12-05
+- **Branch:** `fix/approval-race`
+- **Fixed:** F1 (idempotency hash written after the money RPC, so a different body could replay as success). The hash is now bound inside `wallet_purchase` and `wallet_transfer` under the wallet lock, with `IDEMPOTENCY_CONFLICT` on mismatch. The human transfer path now binds its body hash too. Conflicts never trigger a Stripe refund.
+- **Fixed:** F5 (approve and decline raced, so money could move while the approval read as declined). Each decision now claims the approval with a conditional update.
+- **Tests:** pgTAP 60/60 (new `03_idempotency_hash.test.sql`, 5 tests). Schema test updated for the new signatures. Deno shared tests 35/35. Typecheck, lint, unit pass.
+- **Not yet tested:** the approval race and concurrent same-key requests need the live stack.
+- **Decisions:** ADR 0008.
+- **Open:** the 9 candidate findings from the audit that the verifiers did not check (usage limit), and the live Supabase advisors.

@@ -15,6 +15,7 @@ export interface PurchaseInput {
   reasons: ReasonCode[];
   decision: 'silent' | 'one_tap';
   idempotencyKey: string;
+  requestHash?: string;
 }
 
 /**
@@ -47,9 +48,16 @@ export async function executePurchase(
     p_decision: input.decision,
     p_stripe_ref: charge.stripeRef,
     p_idem: input.idempotencyKey,
+    p_request_hash: input.requestHash ?? null,
   });
 
   if (error !== null) {
+    // A conflict means this key was already used with a different body. The Stripe charge may be the
+    // legitimate purchase's charge (same params return the same charge), so never refund on conflict.
+    if (error.message.includes('IDEMPOTENCY_CONFLICT')) {
+      log('warn', 'purchase.idempotency_conflict', { idempotencyKey: input.idempotencyKey });
+      throw mapMoneyError(error);
+    }
     log('error', 'purchase.debit_failed_refunding', {
       stripeRef: charge.stripeRef,
       message: error.message,
