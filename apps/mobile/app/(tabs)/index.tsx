@@ -1,23 +1,48 @@
-import { colors } from '@agent-wallet/tokens';
+import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
-/** Overview tab. Live data reads through the same RLS-scoped queries as the web app (Phase 8 part 3). */
+import { colors } from '@agent-wallet/tokens';
+import { formatEUR } from '@agent-wallet/core';
+
+import { supabase } from '@/src/supabase';
+
+interface Balance {
+  balance_cents: number;
+  pending_cents: number;
+}
+
+/** Overview: balance and pending top-ups, read through RLS for the signed-in user. Signs out to /login when there is no session. */
 export default function OverviewScreen() {
+  const [balance, setBalance] = useState<Balance | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const { data: session } = await supabase().auth.getSession();
+      if (!session.session) {
+        router.replace('/login');
+        return;
+      }
+      const { data, error: err } = await supabase().from('wallets').select('balance_cents, pending_cents').maybeSingle();
+      if (cancelled) return;
+      if (err) setError(err.message);
+      else setBalance(data as Balance | null);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   return (
-    <ScrollView
-      contentContainerStyle={{ padding: 16, gap: 12, backgroundColor: colors.bg, flexGrow: 1 }}
-    >
-      <View
-        style={{
-          borderRadius: 18,
-          borderWidth: 1,
-          borderColor: colors.line,
-          backgroundColor: colors.panel,
-          padding: 16,
-        }}
-      >
-        <Text style={{ color: colors.text, fontSize: 18 }}>Overview</Text>
-        <Text style={{ color: colors.muted, marginTop: 6 }}>Coming in the next update.</Text>
+    <ScrollView contentContainerStyle={{ padding: 16, gap: 12, backgroundColor: colors.bg, flexGrow: 1 }}>
+      <View style={{ borderRadius: 18, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.panel, padding: 16 }}>
+        <Text style={{ color: colors.muted }}>Available balance</Text>
+        <Text style={{ color: colors.text, fontSize: 32, marginTop: 6 }}>
+          {balance ? formatEUR(Number(balance.balance_cents), 'en-IE') : error ?? '…'}
+        </Text>
+        {balance && <Text style={{ color: colors.muted, marginTop: 6 }}>Pending top-ups: {formatEUR(Number(balance.pending_cents), 'en-IE')}</Text>}
       </View>
     </ScrollView>
   );
