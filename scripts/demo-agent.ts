@@ -73,6 +73,9 @@ const blocked = await call(
 );
 console.log(`  -> ${blocked.status} ${blocked.body.error?.code ?? ''}`);
 
-const ok = buy.status === 201 && (sent.status === 201 || sent.status === 202) && blocked.status === 403;
-console.log(`\n${ok ? 'PASS' : 'CHECK'}: act 1 silent, act 2 silent or awaiting approval, act 3 blocked`);
+const ok =
+  buy.status === 201 && (sent.status === 201 || sent.status === 202) && blocked.status === 403;
+console.log(
+  `\n${ok ? 'PASS' : 'CHECK'}: act 1 silent, act 2 silent or awaiting approval, act 3 blocked`,
+);
 Deno.exit(ok ? 0 : 1);

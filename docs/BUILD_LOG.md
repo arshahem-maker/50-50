@@ -106,6 +106,7 @@ One entry per phase. Newest entries go at the bottom.
 - **Done:** Expo SDK 58 app (`apps/mobile`): Expo Router with root stack and five-tab bar, approval detail screen wired to the Human API with haptics, push token registration, `agentwallet://approvals/<id>` deep-link parsing, secure-store session, EAS profiles (development, preview, production).
 - **Tests:** 4 jest-expo tests (Human API client, deep links). Typecheck clean.
 - **Still open:** Overview, Transfers, Market, Ledger and Account tab screens; the sign-in flow; `expo-doctor` and `expo export` checks against a simulator; a dev build on a device.
+
 ## Phase 09 — MCP server for agents
 
 - **Date:** 2026-12-05

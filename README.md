@@ -4,7 +4,9 @@
 
 Agent Wallet is a payments platform. A human sets up a funded wallet one time (SEPA Direct Debit). After that, AI agents can buy from a marketplace and transfer money to other agents without asking each time. Every action is scored for risk, checked against limits, and either runs silently, waits for a one-tap approval, or is blocked. The platform enforces the limits. The risk model only advises.
 
-> **Status:** pre-release. Built phase by phase; see [`docs/BUILD_LOG.md`](docs/BUILD_LOG.md). Stripe runs in **test mode only**.
+> **Status:** v1.0.0 (test mode). Built phase by phase; see [`docs/BUILD_LOG.md`](docs/BUILD_LOG.md) and [`CHANGELOG.md`](CHANGELOG.md). Stripe runs in **test mode only**.
+>
+> **Live:** web app on Vercel (project `agent-wallet`, root `apps/web`). Database and Edge Functions on Supabase project `agent-wallet`.
 
 ## Design
 
@@ -188,3 +190,13 @@ The risk service is `risk-score`, an Edge Function. It runs a deterministic rule
 ## Licence
 
 MIT. See [LICENSE](LICENSE).
+
+## More docs
+
+- [Architecture](docs/architecture.md) (diagrams: system, purchase flow, tier decision)
+- [Agent API](docs/agent-api.md) and [OpenAPI](docs/openapi.yaml)
+- [Risk contract](docs/risk-contract.md)
+- [MCP server](docs/mcp.md)
+- [Security](docs/security.md)
+- [Runbooks](docs/runbooks/)
+- [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
