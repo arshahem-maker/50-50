@@ -16,7 +16,7 @@ async function api(path, body) {
 function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); setTimeout(() => t.classList.remove("show"), 3500); }
 
 async function refresh(state) { STATE = state || (await api("/api/state")); render(); }
-function render() { renderCard(); renderSettings(); renderChat(); renderOrders(); renderPhone(); renderRoutine(); }
+function render() { renderCard(); renderBank(); renderSettings(); renderChat(); renderOrders(); renderPhone(); renderRoutine(); }
 
 // ---------------- header ----------------
 function renderChips() {
@@ -71,7 +71,37 @@ async function finishSetup(id) {
   toast("Card connected ✓"); refresh(res.state);
 }
 
-// ---------------- 2 & 3. settings ----------------
+// ---------------- 2. purchase history ----------------
+function renderBank() {
+  const b = STATE.bank, demo = b.source.startsWith("Demo");
+  $("#bank-box").innerHTML = `<div class="bank-src"><b>${esc(b.source)}</b><br>
+      <span class="muted small">${b.purchases} purchases · ${b.merchants} merchants. Both AIs learn ${STATE.consumer === "you" ? "your" : esc(STATE.consumer) + "'s"} habits from this.</span></div>
+    <button class="btn full" id="obp-import" ${CFG.obp_configured ? "" : "disabled"}>🏦 Import from Open Bank Project</button>
+    ${CFG.obp_configured ? "" : `<p class="hint">Add OBP_USERNAME, OBP_PASSWORD and OBP_CONSUMER_KEY to .env to connect.</p>`}
+    <button class="btn full" id="csv-upload">📄 Upload bank statement (CSV)</button>
+    ${demo ? "" : `<button class="link" id="use-demo" style="margin-top:8px">Back to demo data</button>`}
+    <p class="muted small">Statements are read on this computer only.</p>`;
+  $("#obp-import").onclick = () => bankAction("Importing from Open Bank Project…", () => api("/api/bank/obp/import", {}));
+  $("#csv-upload").onclick = () => $("#csv-file").click();
+  if (!demo) $("#use-demo").onclick = () => bankAction("Loading demo data…", () => api("/api/bank/demo", {}));
+}
+async function bankAction(msg, fn) {
+  toast(msg);
+  try {
+    const res = await fn();
+    refresh(res.state);
+    if (res.imported) toast(`Imported ${res.imported.purchases} purchases from ${res.imported.merchants} merchants (${res.imported.months} months)`);
+  } catch (e) { toast("Couldn't import: " + e.message); }
+}
+async function uploadCSV(file) {
+  const fd = new FormData(); fd.append("file", file);
+  await bankAction("Reading statement…", async () => {
+    const r = await fetch("/api/bank/csv", { method: "POST", body: fd });
+    const j = await r.json(); if (!r.ok) throw new Error(j.error || r.statusText); return j;
+  });
+}
+
+// ---------------- 3 & 4. settings ----------------
 let settingsBound = false;
 function renderSettings() {
   const s = STATE.settings;
@@ -212,7 +242,7 @@ async function reject(id) { refresh((await api(`/api/orders/${id}/reject`, {})).
 function renderRoutine() {
   $("#consumer-name").textContent = STATE.consumer;
   $("#routine").innerHTML = STATE.preferences.map((p) => `<div class="routine-row"><span>${esc(p.product)}${p.due_now ? '<span class="due">due</span>' : ""}<br>
-    <span class="muted small">${esc(p.usual_merchant)} · every ~${Math.round(p.every_days)} days</span></span><b>${eur(p.typical_price)}</b></div>`).join("");
+    <span class="muted small">${p.usual_merchant !== p.product ? esc(p.usual_merchant) + " · " : ""}every ~${Math.round(p.every_days)} days</span></span><b>${eur(p.typical_price)}</b></div>`).join("");
 }
 
 // ---------------- boot ----------------
@@ -232,6 +262,7 @@ async function init() {
     const a = e.target.closest("[data-approve]"), r = e.target.closest("[data-reject]");
     if (a) approve(a.dataset.approve); if (r) reject(r.dataset.reject);
   });
+  $("#csv-file").onchange = (e) => { if (e.target.files[0]) uploadCSV(e.target.files[0]); e.target.value = ""; };
   $("#reset").onclick = async () => { refresh((await api("/api/reset", {})).state); toast("Demo reset"); };
 }
 init().catch((e) => toast("Couldn't start: " + e.message));

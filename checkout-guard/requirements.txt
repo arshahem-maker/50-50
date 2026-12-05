@@ -3,6 +3,7 @@ flask
 stripe
 anthropic
 python-dotenv
+requests
 pandas
 numpy
 # risk dashboard (app.py) and model training (train.py)

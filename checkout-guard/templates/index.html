@@ -22,7 +22,13 @@
     </div>
 
     <div class="panel">
-      <h2><span class="step">2</span> How much can Claude do on its own?</h2>
+      <h2><span class="step">2</span> Load purchase history</h2>
+      <div id="bank-box"></div>
+      <input type="file" id="csv-file" accept=".csv,text/csv" hidden>
+    </div>
+
+    <div class="panel">
+      <h2><span class="step">3</span> How much can Claude do on its own?</h2>
       <input type="range" id="autonomy" min="0" max="3" step="1" class="slider">
       <div class="ticks"><span>Ask me</span><span>Routine</span><span>Spend limit</span><span>Autopilot</span></div>
       <div class="level-name" id="level-name"></div>
@@ -33,7 +39,7 @@
     </div>
 
     <div class="panel">
-      <h2><span class="step">3</span> What happens at each level of risk?</h2>
+      <h2><span class="step">4</span> What happens at each level of risk?</h2>
       <div class="seg" id="measure">
         <button data-m="probability">Fraud probability</button>
         <button data-m="score">Risk score (scales with €)</button>

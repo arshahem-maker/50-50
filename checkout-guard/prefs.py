@@ -59,8 +59,9 @@ def learn_profile(hist: pd.DataFrame) -> dict:
                 mlat=float(g["merch_lat"].iloc[-1]), mlong=float(g["merch_long"].iloc[-1]),
             ))
 
+    has_times = bool((h["ts"].dt.strftime("%H:%M") != "12:00").mean() > 0.1)  # date-only statements are set to 12:00
     return dict(
-        N=len(h),
+        N=len(h), has_times=has_times,
         cat_counts=h["category"].value_counts().to_dict(),
         cat_spend=h.groupby("category")["amt"].sum().to_dict(),
         hour_counts=h["ts"].dt.hour.value_counts().reindex(range(24), fill_value=0).to_dict(),
@@ -101,12 +102,15 @@ def preference_terms(prof: dict, txn: dict) -> list:
         reason = "merchant she has never used"
     terms.append(dict(factor="Merchant", llr=llr, reason=reason))
 
-    # 3. Time of day
-    hc = prof["hour_counts"].get(hour, 0)
-    p_u = (hc + 0.5) / (N + 12)
-    llr = np.log(FRAUD_HOUR[hour] / p_u)
-    terms.append(dict(factor="Time of day", llr=llr,
-                      reason=f"{hour:02d}:00 is {'a usual' if llr < 0 else 'an unusual'} time for her ({hc} past purchases)"))
+    # 3. Time of day (skipped when her history only has dates, e.g. many bank statements)
+    if prof.get("has_times", True):
+        hc = prof["hour_counts"].get(hour, 0)
+        p_u = (hc + 0.5) / (N + 12)
+        llr = np.log(FRAUD_HOUR[hour] / p_u)
+        reason = f"{hour:02d}:00 is {'a usual' if llr < 0 else 'an unusual'} time for her ({hc} past purchases)"
+    else:
+        llr, reason = 0.0, "her bank history has no times, so time of day isn't used"
+    terms.append(dict(factor="Time of day", llr=llr, reason=reason))
 
     # 4. Amount (her spend in this category, with a small chance of an occasional big purchase)
     x = np.log(max(amt, 0.5))

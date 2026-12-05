@@ -11,12 +11,15 @@ except ImportError:
 from flask import Flask, jsonify, render_template, request
 from werkzeug.exceptions import HTTPException
 
+import bank_import
 import claude_agent
 from catalog import BY_ID, STOLEN_CARD_OFFER
 from engine import Engine
+from obp_service import OBPClient, OBPError
 
 app = Flask(__name__)
 engine = Engine()
+obp = OBPClient()
 
 
 @app.after_request
@@ -29,6 +32,8 @@ def cors(resp):  # lets your website call this API from another origin during th
 
 @app.errorhandler(Exception)
 def on_error(e):
+    if isinstance(e, (OBPError, ValueError)):
+        return jsonify(error=str(e)), 400
     if isinstance(e, HTTPException):
         return jsonify(error=e.description), e.code
     app.logger.exception(e)
@@ -54,6 +59,7 @@ def config():
         stripe_enabled=engine.stripe.live, stripe_publishable_key=engine.stripe.pk if engine.stripe.live else None,
         claude_enabled=claude_agent.claude_enabled(), claude_model=claude_agent.MODEL,
         risk_model=engine.evaluator.card_model.kind, consumer=engine.state()["consumer"],
+        obp_configured=obp.configured, obp_server=obp.base,
     )
 
 
@@ -91,6 +97,35 @@ def card_demo():
 @app.post("/api/card/remove")
 def card_remove():
     engine.stripe.remove()
+    return ok()
+
+
+# ---- her purchase history: Open Bank Project, a bank statement, or demo data ----
+@app.post("/api/bank/obp/accounts")
+def obp_accounts():
+    return jsonify(accounts=obp.accounts())
+
+
+@app.post("/api/bank/obp/import")
+def obp_import():
+    b = body()
+    purchases, acct = obp.import_history(b.get("bank_id"), b.get("account_id"), b.get("view_id"))
+    info = engine.load_history(purchases, f"Open Bank Project · {acct['label'] or acct['account_id']}")
+    return ok(imported=info)
+
+
+@app.post("/api/bank/csv")
+def bank_csv():
+    f = request.files.get("file")
+    if not f:
+        return jsonify(error="Upload a CSV file as 'file'"), 400
+    info = engine.load_history(bank_import.read_statement(f.read()), f"Bank statement · {f.filename}")
+    return ok(imported=info)
+
+
+@app.post("/api/bank/demo")
+def bank_demo():
+    engine.use_demo_data()
     return ok()
 
 

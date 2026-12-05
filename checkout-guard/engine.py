@@ -60,14 +60,40 @@ class Engine:
         self.evaluator = RiskEvaluator(RiskModel(model_path))
         self.stripe = StripeService()
         self.settings = dict(DEFAULT_SETTINGS)
+        self.base_history, self.data_source, self.consumer_name = None, "Demo data (Giulia, synthetic)", CONSUMER["name"]
         self.reset()
 
     def reset(self):
         with self.lock:
-            hist = generate_history(_now())
+            hist = self.base_history.copy() if self.base_history is not None else generate_history(_now())
             self.all_hist = hist             # every attempt on the card
             self.trusted = hist.copy()       # only payments she made or approved: what the AIs learn from
             self.orders, self.notifications, self.requests, self.chat = [], [], [], []
+
+    # ---------------- where her history comes from ----------------
+    def load_history(self, purchases: pd.DataFrame, source: str, name="you"):
+        """Replace the demo history with real bank data (Open Bank Project or a statement CSV)."""
+        if len(purchases) < 10:
+            raise ValueError(f"Only {len(purchases)} purchases found: need at least 10 to learn habits.")
+        p = purchases.copy()
+        if (p["date"].dt.strftime("%H:%M:%S") == "00:00:00").all():   # dates only: park at midday
+            p["date"] = p["date"] + pd.Timedelta(hours=12)
+        # move whole days so the newest purchase was yesterday (keeps weekdays' rhythm and times of day)
+        shift = pd.Timedelta(days=((_now() - dt.timedelta(days=1)).date() - p["date"].max().date()).days)
+        rows = [make_txn(r.merchant, r.merchant, r.category, float(r.amount), CONSUMER["lat"], CONSUMER["long"],
+                         (r.date + shift).to_pydatetime().replace(microsecond=0), trans_num=f"b{i}")
+                for i, r in enumerate(p.itertuples(index=False))]
+        hist = pd.DataFrame(rows).sort_values("trans_date_trans_time").reset_index(drop=True)
+        with self.lock:
+            self.base_history, self.data_source, self.consumer_name = hist, source, name
+            self.reset()
+        return dict(purchases=len(hist), merchants=int(hist["merchant"].nunique()),
+                    months=round((p["date"].max() - p["date"].min()).days / 30.4, 1))
+
+    def use_demo_data(self):
+        with self.lock:
+            self.base_history, self.data_source, self.consumer_name = None, "Demo data (Giulia, synthetic)", CONSUMER["name"]
+            self.reset()
 
     # ---------------- settings ----------------
     def update_settings(self, s: dict):
@@ -320,7 +346,9 @@ class Engine:
             paid = [o for o in self.orders if o["status"] == "paid"]
             stopped = [o for o in self.orders if o["status"] in ("cancelled", "blocked")]
             return dict(
-                consumer=CONSUMER["name"], settings=self.settings, levels=LEVELS, card=self.stripe.card_info(),
+                consumer=self.consumer_name, settings=self.settings,
+                bank=dict(source=self.data_source, purchases=int(len(self.trusted)),
+                          merchants=int(self.trusted["merchant"].nunique())), levels=LEVELS, card=self.stripe.card_info(),
                 orders=[self.public(o) for o in reversed(self.orders)], notifications=notes, chat=self.chat[-40:],
                 preferences=self.preferences(),
                 stats=dict(paid=len(paid), paid_eur=sum(o["amount"] for o in paid), stopped=len(stopped),

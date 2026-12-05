@@ -28,6 +28,19 @@ Everything works without keys: a demo card stands in for Stripe and a built-in a
 - **Claude:** put `ANTHROPIC_API_KEY` in `.env`. Claude gets three tools: `get_preferences`, `search_catalog`,
   `place_order`. It never pays directly: `place_order` goes through the risk pipeline.
 
+## Purchase history: where the AIs learn her habits
+
+Panel **2 · Load purchase history** on the page (or the API below) switches between:
+
+| Source | What it is |
+|---|---|
+| **Demo data** (default) | Synthetic "Giulia", 6 months, tuned for the demo script |
+| **Open Bank Project** | Logs in with DirectLogin, finds the account with the most spending, pulls its transactions through the real OBP API, and turns outgoing payments into purchase history. Set the `OBP_*` values in `.env`, then test with `py obp_service.py` |
+| **Bank statement CSV** | Upload an export from your bank (Revolut, Italian/UK/German banks: `;` or `,`, decimal commas, signed amount or debit/credit columns, dates with or without times). Most realistic option. The file is read on this computer only, so never commit it. Try `sample_data/example_statement_revolut_style.csv` (synthetic, realistic Milan-student spending) |
+
+Imported payments are categorised by merchant keywords (Esselunga → groceries, Glovo → food, ATM → transport …) and
+shifted so the newest is "yesterday". If the statement has no times, the time-of-day check is switched off.
+
 ## Demo script
 
 1. Connect the card.
@@ -55,6 +68,10 @@ All endpoints return JSON. CORS is open, so the website can call them from anoth
 | `POST /api/orders/<id>/approve` | | User says yes. If `client_secret` comes back, run `stripe.handleNextAction({clientSecret})` then call `payment-complete` |
 | `POST /api/orders/<id>/reject` | | User says no / "not me" |
 | `POST /api/orders/<id>/payment-complete` | | Finish after 3D Secure |
+| `POST /api/bank/obp/accounts` | | List the OBP user's accounts |
+| `POST /api/bank/obp/import` | `{bank_id?, account_id?, view_id?}` | Import OBP transactions as her history |
+| `POST /api/bank/csv` | multipart `file` | Import a bank-statement CSV |
+| `POST /api/bank/demo` | | Back to the demo data |
 | `POST /api/evaluate` | `{merchant, amount, category, city, hour, by: "Claude"\|"Unknown"}` | Risk check for any payment, without paying |
 | `POST /api/reset` | | Fresh demo |
 
@@ -80,6 +97,8 @@ A burst of purchases can't make itself "routine".
 | `catalog.py` | Demo shop (one product page hides a prompt injection) |
 | `evaluator.py`, `prefs.py`, `risk.py`, `features.py` | Risk AI |
 | `consumer.py`, `shopper.py` | Demo consumer (Giulia, Milan) and routine learning |
+| `obp_service.py` | Open Bank Project client (DirectLogin, accounts, transactions) |
+| `bank_import.py` | Bank-statement CSV reader, merchant cleaning, categoriser |
 | `train.py` | Train the population model: `data/fraudTrain.csv`, `data/fraudTest.csv` → `model.pkl` |
 | `app.py` | Streamlit analysis dashboard (`py -m streamlit run app.py`) |
 
