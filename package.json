@@ -17,7 +17,7 @@
     "test": "turbo run test",
     "test:db": "supabase test db",
     "test:functions": "deno test --allow-net --allow-env --allow-read --config supabase/functions/deno.json supabase/functions/_shared/",
-    "test:e2e": "turbo run test:e2e",
+    "test:e2e": "playwright test --config e2e/playwright.config.ts",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "gen:types": "supabase gen types typescript --local > packages/supabase/src/database.types.ts && prettier --write packages/supabase/src/database.types.ts",
@@ -28,6 +28,8 @@
     "@agent-wallet/config": "workspace:*",
     "prettier": "^3.10.2",
     "turbo": "^2.11.13",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "@playwright/test": "^1.65.2",
+    "@axe-core/playwright": "^4.10.0"
   }
 }
