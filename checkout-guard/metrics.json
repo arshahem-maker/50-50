@@ -1,0 +1,34 @@
+{
+  "pr_auc": 0.8884518039967192,
+  "roc_auc": 0.996742358406201,
+  "policies": [
+    {
+      "policy": "3-way (ours)",
+      "fraud_stopped_pct": 0.9764329785882716,
+      "legit_challenged_pct": 0.0036381766484697617,
+      "legit_declined_pct": 0.00040283683843533115,
+      "total_cost_eur": 53192.852
+    },
+    {
+      "policy": "Approve / decline at 50%",
+      "fraud_stopped_pct": 0.9001089784791414,
+      "legit_challenged_pct": 0.0,
+      "legit_declined_pct": 0.000419094827430479,
+      "total_cost_eur": 130115.20000000001
+    },
+    {
+      "policy": "3DS on everything",
+      "fraud_stopped_pct": 0.8999999999999999,
+      "legit_challenged_pct": 1.0,
+      "legit_declined_pct": 0.0,
+      "total_cost_eur": 2881202.468
+    },
+    {
+      "policy": "Approve everything",
+      "fraud_stopped_pct": 0.0,
+      "legit_challenged_pct": 0.0,
+      "legit_declined_pct": 0.0,
+      "total_cost_eur": 1133324.6800000002
+    }
+  ]
+}
