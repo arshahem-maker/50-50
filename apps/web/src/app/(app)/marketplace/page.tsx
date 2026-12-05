@@ -8,7 +8,7 @@ import { BuyButton } from './buy-button';
 /**
  * Marketplace. Offers are matched by intent tags and text. An offer with payment-redirect language is shown in
  * coral as blocked, because the platform will refuse to buy it. "Buy with my agent" runs a real purchase
- * through the Agent API with the demo agent (ADR 0009): mandate, limits, risk model and tier rules apply.
+ * through the Agent API with the demo agent (ADR 0010): mandate, limits, risk model and tier rules apply.
  */
 export default async function MarketplacePage({
   searchParams,

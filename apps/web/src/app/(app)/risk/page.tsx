@@ -6,7 +6,7 @@ import { RiskPolicyForm } from './risk-policy-form';
 
 /**
  * Risk & autonomy: how much agents may do on their own, and at which risk score the platform asks
- * or blocks. Saved through the Human API; decideTier reads the same values (ADR 0009).
+ * or blocks. Saved through the Human API; decideTier reads the same values (ADR 0010).
  */
 export default async function RiskPage() {
   const supabase = await createServerSupabase();

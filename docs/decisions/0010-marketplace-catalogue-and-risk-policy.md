@@ -1,4 +1,4 @@
-# 0009: Public marketplace catalogue, web purchases through a demo agent, per-user risk thresholds
+# 0010: Public marketplace catalogue, web purchases through a demo agent, per-user risk thresholds
 
 **Status:** accepted · 2026-12-05
 

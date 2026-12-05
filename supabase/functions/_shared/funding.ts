@@ -2,7 +2,7 @@ import { AgentWalletError } from '@agent-wallet/core';
 import type Stripe from 'npm:stripe@23.2.0';
 
 import { log } from './logger.ts';
-import { topupAllowed, type TopupPolicy } from './topup.ts';
+import { mapMoneyError } from './db.ts';
 
 // deno-lint-ignore no-explicit-any
 type Admin = any;
@@ -64,68 +64,55 @@ export async function runTopup(
     throw new AgentWalletError('FORBIDDEN', 'Connect a bank account before topping up');
   }
 
-  const { data: policy } = await admin
+  const { data: policy, error: policyErr } = await admin
     .from('topup_policies')
     .select('*')
     .eq('user_id', params.userId)
     .single();
-  const { data: wallet } = await admin
-    .from('wallets')
-    .select('pending_cents')
-    .eq('user_id', params.userId)
-    .single();
-  const startOfDay = startOfRomeDay(new Date());
-  const { count } = await admin
-    .from('ledger_entries')
-    .select('id', { count: 'exact', head: true })
-    .eq('user_id', params.userId)
-    .eq('kind', 'topup')
-    .neq('status', 'failed')
-    .gte('created_at', startOfDay.toISOString());
+  if (policyErr !== null) throw new Error(`topup policy: ${policyErr.message}`);
 
-  const policyView: TopupPolicy = {
-    mode: policy.mode,
-    thresholdCents: Number(policy.threshold_cents),
-    amountCents: Number(policy.amount_cents),
-    maxPerDay: Number(policy.max_per_day),
-    unsettledCapCents: Number(policy.unsettled_cap_cents),
-    weekday: policy.weekday,
-  };
-  const gate = topupAllowed(
-    {
-      amountCents: params.amountCents,
-      unsettledCapCents: policyView.unsettledCapCents,
-      maxPerDay: policyView.maxPerDay,
-    },
-    { pendingCents: Number(wallet.pending_cents), topupsToday: count ?? 0 },
-  );
-  if (!gate.ok) {
-    throw new AgentWalletError('DAILY_CAP', `Top-up not allowed: ${gate.reason}`, {
-      reason: gate.reason,
-    });
-  }
-
-  const pi = await stripe.paymentIntents.create(
-    {
-      amount: params.amountCents,
-      currency: 'eur',
-      customer: fund.stripe_customer_id as string,
-      payment_method: fund.stripe_payment_method_id,
-      off_session: true,
-      confirm: true,
-      metadata: { kind: 'topup', user_id: params.userId, source: params.source },
-    },
-    {
-      idempotencyKey: `topup-${params.userId}-${params.dayKey}-${params.source}-${params.amountCents}`,
-    },
-  );
-
-  const { error } = await admin.rpc('wallet_topup_pending', {
+  // Reserve first, under the wallet lock: the cap check and the pending row are one atomic step, so
+  // concurrent top-ups cannot both pass the cap. The reservation is released if Stripe fails.
+  const { data: ledgerId, error: reserveErr } = await admin.rpc('wallet_topup_reserve', {
     p_user: params.userId,
     p_amount: params.amountCents,
+    p_unsettled_cap: Number(policy.unsettled_cap_cents),
+    p_max_per_day: Number(policy.max_per_day),
+    p_day_start: startOfRomeDay(new Date()).toISOString(),
+  });
+  if (reserveErr !== null) throw mapMoneyError(reserveErr);
+
+  let pi: Stripe.PaymentIntent;
+  try {
+    pi = await stripe.paymentIntents.create(
+      {
+        amount: params.amountCents,
+        currency: 'eur',
+        customer: fund.stripe_customer_id as string,
+        payment_method: fund.stripe_payment_method_id,
+        off_session: true,
+        confirm: true,
+        metadata: { kind: 'topup', user_id: params.userId, source: params.source },
+      },
+      {
+        idempotencyKey: `topup-${params.userId}-${params.dayKey}-${params.source}-${params.amountCents}`,
+      },
+    );
+  } catch (err) {
+    // No PaymentIntent exists, so nothing can be charged: release the reservation.
+    await admin.rpc('wallet_topup_cancel', { p_ledger: ledgerId });
+    throw err;
+  }
+
+  const { error: attachErr } = await admin.rpc('wallet_topup_attach_ref', {
+    p_ledger: ledgerId,
     p_stripe_ref: pi.id,
   });
-  if (error !== null) throw new Error(`topup pending: ${error.message}`);
+  if (attachErr !== null) {
+    // The PaymentIntent exists. Its webhook will retry until the reference is recorded. Log for reconciliation.
+    log('error', 'topup.attach_failed', { stripeRef: pi.id, message: attachErr.message });
+    throw new Error(`topup attach: ${attachErr.message}`);
+  }
   log('info', 'topup.created', { source: params.source, status: pi.status });
   return { stripeRef: pi.id, status: pi.status };
 }

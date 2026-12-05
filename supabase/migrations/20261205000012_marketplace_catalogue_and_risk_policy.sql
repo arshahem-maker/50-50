@@ -1,4 +1,4 @@
--- Marketplace catalogue for the public site, demo merchants, and per-user risk thresholds (ADR 0009).
+-- Marketplace catalogue for the public site, demo merchants, and per-user risk thresholds (ADR 0010).
 
 -- 1. The catalogue is public data. The site is viewable without an account (#31), so anonymous visitors
 --    must be able to read merchants and offers. Nothing else becomes readable to anon.

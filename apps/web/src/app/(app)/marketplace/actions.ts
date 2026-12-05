@@ -20,7 +20,7 @@ interface ApiBody {
 /**
  * Asks the demo agent to buy one offer through the Agent API, exactly as an AI agent would:
  * it creates a mandate for this offer only (price cap, this merchant, 10 minutes), then purchases
- * under it. Limits, the risk model and the tier rules all apply (ADR 0009).
+ * under it. Limits, the risk model and the tier rules all apply (ADR 0010).
  * The agent key is a server-only env var and never reaches the browser.
  */
 export async function buyWithAgent(offerId: string): Promise<BuyResult> {
