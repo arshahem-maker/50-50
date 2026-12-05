@@ -11,7 +11,9 @@ user's habits. The user's own settings then decide what happens:
 Decision order for every payment: **cancel** (risk ≥ Z) → **hold and ask "was this you?"** (≥ Y) →
 **ask for approval** (over the autonomy setting) → **pay**, plus a warning text if risk ≥ X.
 
-## Run it (Windows PowerShell)
+## Run it
+
+Windows PowerShell:
 
 ```powershell
 cd checkout-guard
@@ -19,6 +21,17 @@ py -m pip install -r requirements.txt
 copy .env.example .env        # optional: add Stripe test keys / Anthropic key
 py server.py                  # open http://localhost:8000
 ```
+
+macOS / Linux:
+
+```bash
+cd checkout-guard
+python3 -m pip install -r requirements.txt
+cp .env.example .env          # optional: add Stripe test keys / Anthropic key
+python3 server.py             # open http://localhost:8000
+```
+
+On macOS, LightGBM needs OpenMP: `brew install libomp`.
 
 Everything works without keys: a demo card stands in for Stripe and a built-in agent stands in for Claude.
 
@@ -160,4 +173,3 @@ A burst of purchases can't make itself "routine".
 - Browser access is off by default. Set `CORS_ALLOW_ORIGINS` (comma-separated) to allow specific origins.
 - Container: `docker build -t checkout-guard .` (see `Dockerfile`). Full steps: `docs/runbooks/fraud-risk-checkout-guard.md` in the Agent Wallet repository.
 - Tests: `pytest -q tests`.
-

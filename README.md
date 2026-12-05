@@ -1,12 +1,45 @@
-# Agent Wallet
+# Kyvra
 
-**Connect a bank account once. Let AI agents buy and pay on their own, inside limits the platform enforces.**
+**Payments for AI agents. Connect a bank account once. Your agents buy and pay on their own, inside limits the platform enforces, with a fraud check on every payment.**
 
-Agent Wallet is a payments platform. A human sets up a funded wallet one time (SEPA Direct Debit). After that, AI agents can buy from a marketplace and transfer money to other agents without asking each time. Every action is scored for risk, checked against limits, and either runs silently, waits for a one-tap approval, or is blocked. The platform enforces the limits. The risk model only advises.
+**Live demo: [agent-wallet-pi.vercel.app](https://agent-wallet-pi.vercel.app)**. Click **Try the live demo** to open a shared test-mode account with €1,000 of Stripe test money. No real money moves.
+
+Built for Stripe Community Milan's _Hack the Transaction_ hackathon (5 December 2026). The code uses the working name **Agent Wallet** (`@agent-wallet/*` packages).
+
+## What to try
+
+1. **Ask Claude to shop** (Overview). Type what you want and a budget. Your words become the mandate; Claude searches the marketplace and buys through the Agent API, inside your limits.
+2. **Simulate a fraud attempt** (Overview). Three real attacks go through the same checks: a hijacked agent, a scam offer and a gift-card cash-out.
+3. **Risk & autonomy**. Set the silent limit, daily cap and risk thresholds that decide every payment.
+4. **Fraud & Risk**. Every risk check, the decision mix and the most common reasons.
+5. **Ledger**. Every money movement with its risk score and decision.
+
+## How a payment is decided
+
+A human sets up a funded wallet once (SEPA Direct Debit). After that, every purchase or transfer an agent makes is scored for fraud risk from 0 to 1 and checked against the human's limits, then:
+
+- **Blocked** if spending is paused, the daily cap is reached, the purchase is outside the mandate, or risk is 0.80 or higher.
+- **One-tap approval** if risk is 0.35 or higher, the counterparty is new, the merchant is unverified, or the amount is above the silent limit.
+- **Silent** otherwise.
+
+Money only moves through `SECURITY DEFINER` Postgres functions, in integer cents, with row-level security on every table. The platform enforces the limits; the risk model only advises.
+
+## The fraud model
+
+[`checkout-guard/`](checkout-guard/) is the fraud model: a LightGBM classifier trained on the Sparkov card-fraud dataset ([`train.py`](checkout-guard/train.py)), plus a personal layer that scores a payment against the user's own purchase history. On the held-out test set ([`metrics.json`](checkout-guard/metrics.json)):
+
+| Policy                              | Fraud stopped | Genuine payments challenged |
+| ----------------------------------- | ------------- | --------------------------- |
+| Kyvra 3-way (approve / ask / block) | 97.6%         | 0.36%                       |
+| Approve or decline at 50%           | 90.0%         | 0% (0.04% declined)         |
+
+ROC AUC 0.997, PR AUC 0.89. In the training script's cost model, the 3-way policy costs less than half of a plain approve/decline cut-off.
+
+The model runs as a separate service that the platform calls with a 1,500 ms timeout. If it is slow or down, payments fall back to one-tap approval (fail closed). When the service is not connected, the platform scores with built-in rules and the Fraud & Risk page says so. See [Risk model plug-in point](#risk-model-plug-in-point).
 
 > **Status:** v1.0.0 (test mode). Built phase by phase; see [`docs/BUILD_LOG.md`](docs/BUILD_LOG.md) and [`CHANGELOG.md`](CHANGELOG.md). Stripe runs in **test mode only**.
 >
-> **Live:** web app on Vercel (project `agent-wallet`, root `apps/web`). Database and Edge Functions on Supabase project `agent-wallet`.
+> **Live:** web app on Vercel at [agent-wallet-pi.vercel.app](https://agent-wallet-pi.vercel.app) (project `agent-wallet`, root `apps/web`). Database and Edge Functions on Supabase project `agent-wallet`.
 
 ## Design
 
@@ -203,6 +236,7 @@ MIT. See [LICENSE](LICENSE).
 - [Security](docs/security.md)
 - [Runbooks](docs/runbooks/)
 - [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
+- [Working notes](docs/notes/): implementation plan, money-safety audit, security audit
 
 ## Fraud & Risk
 
