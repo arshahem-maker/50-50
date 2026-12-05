@@ -104,6 +104,25 @@ async function revokeAgent(admin: Admin, userId: string, agentId: string): Promi
  * function, so limits, mandate expiry and balance are checked again at approval time.
  * The idempotency key `approval-<id>` makes a double tap execute at most once.
  */
+/**
+ * Atomically moves an approval from 'pending' to the decided status.
+ * Returns true only for the single caller that performed the transition.
+ */
+async function claimApproval(
+  admin: Admin,
+  approvalId: string,
+  status: 'approved' | 'declined',
+): Promise<boolean> {
+  const { data, error } = await admin
+    .from('approvals')
+    .update({ status, decided_at: new Date().toISOString() })
+    .eq('id', approvalId)
+    .eq('status', 'pending')
+    .select('id');
+  if (error !== null) throw error;
+  return Array.isArray(data) && data.length === 1;
+}
+
 async function decideApproval(
   admin: Admin,
   userId: string,
@@ -128,11 +147,14 @@ async function decideApproval(
     );
   }
 
+  // Claim the approval atomically: only the request that flips 'pending' wins.
+  // A concurrent approve/decline sees zero rows and is rejected instead of overwriting.
+  const claimed = await claimApproval(admin, approvalId, body.decision === 'decline' ? 'declined' : 'approved');
+  if (!claimed) {
+    throw new AgentWalletError('MANDATE_NOT_ACTIVE', 'Approval was already decided');
+  }
+
   if (body.decision === 'decline') {
-    await admin
-      .from('approvals')
-      .update({ status: 'declined', decided_at: new Date().toISOString() })
-      .eq('id', approvalId);
     return json({ approvalId, status: 'declined' });
   }
 
@@ -142,41 +164,48 @@ async function decideApproval(
   const reasons = (row.reason_codes as string[]) ?? [];
   let ledgerId: unknown;
 
-  if (action.type === 'purchase') {
-    const result = await executePurchase(admin, stripeClient(), {
-      userId,
-      agentId: String(row.agent_id),
-      mandateId: String(action.mandateId),
-      offerId: String(action.offerId),
-      amountCents: Number(action.amountCents),
-      riskScore: risk,
-      reasons: reasons as never,
-      decision: 'one_tap',
-      idempotencyKey: idem,
-    });
-    ledgerId = result.ledgerId;
-  } else if (action.type === 'transfer') {
-    const { data, error } = await admin.rpc('wallet_transfer', {
-      p_from_user: userId,
-      p_to_user: action.toUserId,
-      p_amount: action.amountCents,
-      p_agent: row.agent_id,
-      p_request: String(action.memo ?? ''),
-      p_risk: risk,
-      p_reasons: reasons,
-      p_decision: 'one_tap',
-      p_idem: idem,
-    });
-    if (error !== null) throw mapMoneyError(error);
-    ledgerId = data;
-  } else {
-    throw new AgentWalletError('INTERNAL', 'Unknown approval action');
+  try {
+    if (action.type === 'purchase') {
+      const result = await executePurchase(admin, stripeClient(), {
+        userId,
+        agentId: String(row.agent_id),
+        mandateId: String(action.mandateId),
+        offerId: String(action.offerId),
+        amountCents: Number(action.amountCents),
+        riskScore: risk,
+        reasons: reasons as never,
+        decision: 'one_tap',
+        idempotencyKey: idem,
+      });
+      ledgerId = result.ledgerId;
+    } else if (action.type === 'transfer') {
+      const { data, error } = await admin.rpc('wallet_transfer', {
+        p_from_user: userId,
+        p_to_user: action.toUserId,
+        p_amount: action.amountCents,
+        p_agent: row.agent_id,
+        p_request: String(action.memo ?? ''),
+        p_risk: risk,
+        p_reasons: reasons,
+        p_decision: 'one_tap',
+        p_idem: idem,
+      });
+      if (error !== null) throw mapMoneyError(error);
+      ledgerId = data;
+    } else {
+      throw new AgentWalletError('INTERNAL', 'Unknown approval action');
+    }
+  } catch (err) {
+    // Execution failed: release the claim so the user can retry. The money idempotency key
+    // ('approval-<id>') makes a retry safe if the money function had already committed.
+    await admin
+      .from('approvals')
+      .update({ status: 'pending', decided_at: null })
+      .eq('id', approvalId)
+      .eq('status', 'approved');
+    throw err;
   }
 
-  await admin
-    .from('approvals')
-    .update({ status: 'approved', decided_at: new Date().toISOString() })
-    .eq('id', approvalId);
   log('info', 'approval.executed', { approvalId, type: action.type });
   return json({ approvalId, status: 'approved', ledgerId });
 }
