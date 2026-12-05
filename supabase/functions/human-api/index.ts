@@ -4,6 +4,7 @@ import {
   DecideApprovalRequestSchema,
   PolicyUpdateSchema,
   ApprovalParamsSchema,
+  ManualTopupRequestSchema,
 } from '@agent-wallet/core';
 
 import { generateAgentKey, bearerToken } from '../_shared/auth.ts';
@@ -11,14 +12,17 @@ import { must, mapMoneyError } from '../_shared/db.ts';
 import { errorResponse, json, preflight, readJson, routeOf } from '../_shared/http.ts';
 import { log } from '../_shared/logger.ts';
 import { adminClient, userIdFromJwt } from '../_shared/supabase.ts';
-import { stubPaymentAdapter } from '../_shared/payments.ts';
+import { activateFunding, runTopup, sepaLast4 } from '../_shared/funding.ts';
+import { executePurchase } from '../_shared/purchase.ts';
+import { stripeClient } from '../_shared/stripe.ts';
+import type Stripe from 'npm:stripe@23.2.0';
 
 const FUNCTION_NAME = 'human-api';
 // deno-lint-ignore no-explicit-any
 type Admin = any;
 
 /** Routes that depend on Stripe (Phase 5). They exist so the contract is complete, and return 501 until then. */
-const STRIPE_ROUTES = new Set(['/setup-intent', '/confirm-funding', '/topup', '/transfers']);
+const STRIPE_ROUTES = new Set(['/transfers']);
 
 async function requireUser(req: Request): Promise<string> {
   const jwt = bearerToken(req);
@@ -137,20 +141,18 @@ async function decideApproval(
   let ledgerId: unknown;
 
   if (action.type === 'purchase') {
-    const { data, error } = await admin.rpc('wallet_purchase', {
-      p_user: userId,
-      p_agent: row.agent_id,
-      p_mandate: action.mandateId,
-      p_amount: action.amountCents,
-      p_offer: action.offerId,
-      p_risk: risk,
-      p_reasons: reasons,
-      p_decision: 'one_tap',
-      p_stripe_ref: stubPaymentAdapter.stripeRef(),
-      p_idem: idem,
+    const result = await executePurchase(admin, stripeClient(), {
+      userId,
+      agentId: String(row.agent_id),
+      mandateId: String(action.mandateId),
+      offerId: String(action.offerId),
+      amountCents: Number(action.amountCents),
+      riskScore: risk,
+      reasons: reasons as never,
+      decision: 'one_tap',
+      idempotencyKey: idem,
     });
-    if (error !== null) throw mapMoneyError(error);
-    ledgerId = data;
+    ledgerId = result.ledgerId;
   } else if (action.type === 'transfer') {
     const { data, error } = await admin.rpc('wallet_transfer', {
       p_from_user: userId,
@@ -177,6 +179,60 @@ async function decideApproval(
   return json({ approvalId, status: 'approved', ledgerId });
 }
 
+async function setupIntent(admin: Admin, userId: string): Promise<Response> {
+  const stripe = stripeClient();
+  const { data: existing } = await admin
+    .from('funding_sources')
+    .select('stripe_customer_id')
+    .eq('user_id', userId)
+    .not('stripe_customer_id', 'is', null)
+    .limit(1)
+    .maybeSingle();
+  let customerId = existing?.stripe_customer_id as string | undefined;
+  if (customerId === undefined) {
+    const customer = await stripe.customers.create({ metadata: { user_id: userId } }, { idempotencyKey: `customer-${userId}` });
+    customerId = customer.id;
+    const { error } = await admin
+      .from('funding_sources')
+      .insert({ user_id: userId, stripe_customer_id: customerId, mandate_status: 'pending' });
+    if (error !== null) throw new Error(`funding insert: ${error.message}`);
+  }
+  // Payment methods come from the Stripe dashboard settings (SEPA Direct Debit enabled there).
+  const si = await stripe.setupIntents.create({
+    customer: customerId,
+    usage: 'off_session',
+    metadata: { user_id: userId },
+  } as Stripe.SetupIntentCreateParams);
+  return json({ setupIntentId: si.id, clientSecret: si.client_secret, customerId });
+}
+
+async function confirmFunding(admin: Admin, userId: string, req: Request): Promise<Response> {
+  const body = (await readJson(req)) as { setupIntentId?: string };
+  if (typeof body.setupIntentId !== 'string' || !body.setupIntentId.startsWith('seti_')) {
+    throw new AgentWalletError('VALIDATION_FAILED', 'setupIntentId is required');
+  }
+  const stripe = stripeClient();
+  const si = await stripe.setupIntents.retrieve(body.setupIntentId);
+  if (si.metadata?.user_id !== userId) {
+    throw new AgentWalletError('FORBIDDEN', 'This setup intent belongs to another account');
+  }
+  if (si.status !== 'succeeded') {
+    throw new AgentWalletError('VALIDATION_FAILED', `Setup intent is ${si.status}`);
+  }
+  const customerId = typeof si.customer === 'string' ? si.customer : si.customer?.id ?? '';
+  const pmId = typeof si.payment_method === 'string' ? si.payment_method : si.payment_method?.id ?? '';
+  const last4 = await sepaLast4(stripe, pmId);
+  await activateFunding(admin, userId, customerId, pmId, last4);
+  return json({ status: 'active', ibanLast4: last4 });
+}
+
+async function manualTopup(admin: Admin, userId: string, req: Request): Promise<Response> {
+  const body = ManualTopupRequestSchema.parse(await readJson(req));
+  const day = new Date().toISOString().slice(0, 10);
+  const r = await runTopup(admin, stripeClient(), { userId, amountCents: body.amountCents, source: 'manual', dayKey: `${day}-${crypto.randomUUID()}` });
+  return json({ stripeRef: r.stripeRef, status: r.status }, 202);
+}
+
 async function killSwitch(admin: Admin, userId: string, req: Request): Promise<Response> {
   const body = (await readJson(req)) as { revokeKeys?: boolean };
   const { error } = await admin.rpc('kill_switch', {
@@ -201,6 +257,9 @@ Deno.serve(async (req) => {
     if (method === 'PUT' && route === '/policy') return await updatePolicy(admin, userId, req);
     if (method === 'POST' && route === '/agents') return await createAgent(admin, userId, req);
     if (method === 'POST' && route === '/kill-switch') return await killSwitch(admin, userId, req);
+    if (method === 'POST' && route === '/setup-intent') return await setupIntent(admin, userId);
+    if (method === 'POST' && route === '/confirm-funding') return await confirmFunding(admin, userId, req);
+    if (method === 'POST' && route === '/topup') return await manualTopup(admin, userId, req);
 
     const revoke = /^\/agents\/([^/]+)\/revoke$/.exec(route);
     if (method === 'POST' && revoke?.[1] !== undefined) {

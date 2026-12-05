@@ -64,3 +64,14 @@ One entry per phase. Newest entries go at the bottom.
 - **Gaps (documented in ADR 0006):** concurrent same-key/different-body race before hash is written; `ledger_entries.approval_id` not linked yet; rate limit is per isolate.
 - **Deferred:** remote marketplace has no offers, because the demo catalogue is seeded locally only. Stripe routes return 501 until Phase 5.
 - **Housekeeping:** PR #10 consolidated the stale Dependabot PRs (#4, #5, #7). TypeScript 7 is blocked in Dependabot until typescript-eslint supports it.
+
+## Phase 05 — Stripe integration (test mode)
+
+- **Date:** 2026-12-05
+- **Branch:** `phase/05-stripe`
+- **Stripe account:** sandbox (test mode) on account `Zeta`. Restricted test key `rk_test_…` created with "Full access except sensitive operations". Publishable key `pk_test_…`.
+- **Secrets:** `STRIPE_SECRET_KEY`, `STRIPE_PUBLISHABLE_KEY`, `STRIPE_WEBHOOK_SECRET`, `TOPUP_RUNNER_SECRET` set on `agent-wallet`. Values are in the git-ignored `.env.local` only.
+- **Webhook endpoint:** `we_1UjGcGBYoRGVO0DfWrucc2KU` → `https://pvbstfycgvcbktqzrang.supabase.co/functions/v1/stripe-webhook` (setup_intent.succeeded, payment_intent.succeeded, payment_intent.payment_failed, mandate.updated).
+- **Purchase path:** SPT, verified live (ADR 0003).
+- **Tests:** 35 Deno unit tests, including the SPT/fallback decision, live-key refusal and webhook signatures. Integration suite passes against the local stack with real test-mode charges.
+- **Deferred:** the SEPA onboarding (`setup-intent` / `confirm-funding`) needs a browser flow in the web app (Phase 7). The API route is live. The scheduled top-up cron job is set up on the remote project in the deploy step.

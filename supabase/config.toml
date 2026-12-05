@@ -434,3 +434,9 @@ verify_jwt = false
 
 [functions.risk-score]
 verify_jwt = false
+
+[functions.stripe-webhook]
+verify_jwt = false
+
+[functions.topup-runner]
+verify_jwt = false

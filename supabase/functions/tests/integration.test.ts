@@ -190,9 +190,9 @@ Deno.test({
     );
     assertEquals((await call('human-api/agents', { method: 'POST', body: '{}' })).status, 401);
     const jwt = await userJwt();
-    assertEquals(
-      (await call('human-api/setup-intent', { method: 'POST', jwt, body: '{}' })).status,
-      501,
-    );
+    const si = await call('human-api/setup-intent', { method: 'POST', jwt, body: '{}' });
+    assertEquals(si.status, 200);
+    assertExists(si.body.clientSecret);
+    assertEquals((await call('human-api/transfers', { method: 'POST', jwt, body: '{}' })).status, 501);
   },
 });
