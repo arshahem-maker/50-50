@@ -3,8 +3,12 @@ import { DemoButton } from '@/components/demo-button';
 import { DECISION_TONE, REASON_LABEL, eur } from '@/lib/format';
 import { createServerSupabase } from '@/lib/supabase-server';
 import { signOut } from '@/app/demo-actions';
+import { VIEW_COOKIE, parseView } from '@/components/shell/nav';
+import Link from 'next/link';
+import { cookies } from 'next/headers';
 
 import { ClaudeShopper } from './claude-shopper';
+import { FraudSimulator } from './fraud-simulator';
 
 /** Claude's tool loop runs inside a server action on this page; give it time to finish. */
 export const maxDuration = 60;
@@ -29,30 +33,42 @@ export default async function OverviewPage() {
     );
   }
 
+  const view = parseView((await cookies()).get(VIEW_COOKIE)?.value);
   const startOfDay = new Date();
   startOfDay.setUTCHours(0, 0, 0, 0);
-  const [{ data: profile }, { data: wallet }, { data: limits }, { data: today }, { data: recent }] =
-    await Promise.all([
-      supabase.from('profiles').select('display_name, handle').maybeSingle(),
-      supabase.from('wallets').select('balance_cents, pending_cents').maybeSingle(),
-      supabase
-        .from('spend_limits')
-        .select('daily_cap_cents, silent_cap_cents, paused, risk_one_tap, risk_block')
-        .maybeSingle(),
-      supabase
-        .from('ledger_entries')
-        .select('amount_cents, kind, status')
-        .in('kind', ['purchase', 'transfer_out'])
-        .in('status', ['settled', 'pending'])
-        .gte('created_at', startOfDay.toISOString()),
-      supabase
-        .from('ledger_entries')
-        .select(
-          'id, kind, amount_cents, counterparty_label, request_text, decision, reason_codes, created_at',
-        )
-        .order('created_at', { ascending: false })
-        .limit(6),
-    ]);
+  const [
+    { data: profile },
+    { data: wallet },
+    { data: limits },
+    { data: today },
+    { data: recent },
+    { count: waiting },
+  ] = await Promise.all([
+    supabase.from('profiles').select('display_name, handle').maybeSingle(),
+    supabase.from('wallets').select('balance_cents, pending_cents').maybeSingle(),
+    supabase
+      .from('spend_limits')
+      .select('daily_cap_cents, silent_cap_cents, paused, risk_one_tap, risk_block')
+      .maybeSingle(),
+    supabase
+      .from('ledger_entries')
+      .select('amount_cents, kind, status')
+      .in('kind', ['purchase', 'transfer_out'])
+      .in('status', ['settled', 'pending'])
+      .gte('created_at', startOfDay.toISOString()),
+    supabase
+      .from('ledger_entries')
+      .select(
+        'id, kind, amount_cents, counterparty_label, request_text, decision, reason_codes, created_at',
+      )
+      .order('created_at', { ascending: false })
+      .limit(6),
+    supabase
+      .from('approvals')
+      .select('id', { count: 'exact', head: true })
+      .eq('status', 'pending')
+      .gt('expires_at', new Date().toISOString()),
+  ]);
 
   const spent = (today ?? []).reduce((n, r) => n + Math.abs(Number(r.amount_cents)), 0);
   const cap = Number(limits?.daily_cap_cents ?? 25000);
@@ -64,7 +80,12 @@ export default async function OverviewPage() {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-medium">Overview</h1>
+          <h1 className="text-2xl font-medium">
+            Overview{' '}
+            <span className="text-base font-normal text-muted">
+              · {view === 'human' ? 'Human view' : 'Agent view'}
+            </span>
+          </h1>
           <p className="text-sm text-muted">
             Signed in as {profile?.display_name ?? profile?.handle ?? auth.user.email}
           </p>
@@ -105,7 +126,36 @@ export default async function OverviewPage() {
         </Card>
       </div>
 
-      <ClaudeShopper />
+      {view === 'agent' ? (
+        <ClaudeShopper />
+      ) : (
+        <Card className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 className="text-lg font-medium">Needs your decision</h2>
+            <p className="mt-1 text-sm text-muted">
+              {(waiting ?? 0) === 0
+                ? 'Nothing is waiting for you. Your agents are inside your rules.'
+                : `${waiting} purchase${waiting === 1 ? '' : 's'} waiting for your one-tap approval.`}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              href="/approvals"
+              className="inline-flex min-h-11 items-center rounded-control bg-cyan px-4 font-medium text-bg"
+            >
+              Open approvals
+            </Link>
+            <Link
+              href="/risk"
+              className="inline-flex min-h-11 items-center rounded-control border border-line px-4 hover:bg-panel2"
+            >
+              Adjust risk & autonomy
+            </Link>
+          </div>
+        </Card>
+      )}
+
+      <FraudSimulator />
 
       <Card>
         <h2 className="text-lg font-medium">Recent activity</h2>

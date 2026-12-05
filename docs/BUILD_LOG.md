@@ -202,3 +202,12 @@ One entry per phase. Newest entries go at the bottom.
 - **Tests:** core unit (Claude request schema); e2e smoke now expects the landing page. Lint, typecheck and unit pass locally.
 - **Needs after merge:** run "Deploy Supabase"; in Vercel set `DEMO_ACCOUNT_PASSWORD`, `AGENT_WALLET_DEMO_API_KEY` (new demo key) and `ANTHROPIC_API_KEY` (server-only), then redeploy.
 - **Decisions:** ADR 0012.
+
+## Agent / Human view toggle and fraud simulator
+
+- **Date:** 2026-12-05
+- **Branch:** `feat/view-toggle`
+- **Added:** an Agent / Human switch in the sidebar (cookie, works without JavaScript); the human view shows Overview, Approvals, Fraud & Risk, Risk & autonomy, Account, Settings and Ledger, and its Overview shows what needs a decision instead of the Claude panel. "Simulate a fraud attempt" on the Overview replays three real attacks (hijacked agent, scam offer, gift-card cash-out) through the Agent API.
+- **Fixed:** demo error text is readable on the Deep Olive section.
+- **Tests:** web unit (view parsing and per-view navigation), core unit (scenario schema).
+- **Decisions:** ADR 0012.

@@ -151,7 +151,10 @@ async function claude(apiKey: string, budgetCents: number, messages: Message[]) 
     cache: 'no-store',
     signal: AbortSignal.timeout(45_000),
   });
-  if (!res.ok) throw new Error(`Claude API ${res.status}`);
+  if (!res.ok) {
+    const body = (await res.json().catch(() => ({}))) as { error?: { message?: string } };
+    throw new Error(body.error?.message ?? `Claude API returned ${res.status}`);
+  }
   return (await res.json()) as { content: Block[]; stop_reason: string };
 }
 
@@ -257,10 +260,11 @@ export async function askClaudeToShop(input: {
       searches,
       purchases,
     };
-  } catch {
+  } catch (err) {
+    const why = err instanceof Error ? err.message.slice(0, 200) : 'unknown error';
     return {
       ok: purchases.length > 0,
-      reply: 'Claude could not finish this request. Anything already bought is shown below.',
+      reply: `Claude could not finish this request (${why}). Anything already bought is shown below.`,
       searches,
       purchases,
     };

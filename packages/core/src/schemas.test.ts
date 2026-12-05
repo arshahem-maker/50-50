@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   BalanceResponseSchema,
   ClaudeShopRequestSchema,
+  FraudScenarioSchema,
   CreateAgentRequestSchema,
   CreateMandateRequestSchema,
   DecideApprovalRequestSchema,
@@ -164,5 +165,12 @@ describe('ClaudeShopRequestSchema', () => {
     expect(ClaudeShopRequestSchema.safeParse({ prompt: 'milk', budgetCents: 12.5 }).success).toBe(
       false,
     );
+  });
+});
+
+describe('FraudScenarioSchema', () => {
+  it('accepts only the known scenarios', () => {
+    expect(FraudScenarioSchema.safeParse('scam_offer').success).toBe(true);
+    expect(FraudScenarioSchema.safeParse('drop_tables').success).toBe(false);
   });
 });

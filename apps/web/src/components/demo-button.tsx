@@ -28,7 +28,7 @@ export function DemoButton({
         {pending ? 'Opening the demo…' : label}
       </button>
       {state.error !== null && (
-        <p role="alert" className="text-sm text-coral">
+        <p role="alert" className={`text-sm ${inverse ? 'text-[#f0b49a]' : 'text-coral'}`}>
           {state.error}
         </p>
       )}

@@ -66,6 +66,9 @@ export const ApprovalParamsSchema = z.object({ id: uuid });
 /** Web marketplace: ask the demo agent to buy one offer. Price and merchant are read server-side. */
 export const MarketplaceBuyRequestSchema = z.object({ offerId: uuid });
 
+/** Fraud simulator scenarios shown on the web Overview (ADR 0012). */
+export const FraudScenarioSchema = z.enum(['hijacked_agent', 'scam_offer', 'gift_card_drain']);
+
 /** "Ask Claude to shop": the human's request and the per-purchase budget that becomes the mandate. */
 export const ClaudeShopRequestSchema = z.object({
   prompt: z.string().trim().min(3).max(500),
