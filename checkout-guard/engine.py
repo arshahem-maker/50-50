@@ -8,7 +8,7 @@ import uuid
 import numpy as np
 import pandas as pd
 
-from catalog import parse_budget
+from catalog import parse_budget, search_scored
 from consumer import CONSUMER, MERCHANT_LOCATIONS, generate_history, make_txn
 from evaluator import RiskEvaluator
 from features import CATEGORY_NAMES
@@ -36,11 +36,16 @@ STATUS_LABEL = {
     "verifying": "Verifying with your bank", "cancelled": "Cancelled by fraud check", "rejected": "You declined it",
     "blocked": "Blocked: you said it wasn't you", "payment_failed": "Payment failed", "no_card": "No card connected",
 }
+# Security fix 2: the shopping agent only learns a coarse outcome, never the fraud score or why,
+# so a hijacked agent can't probe the thresholds.
 STATUS_FOR_AGENT = {
-    "paid": "paid", "needs_approval": "waiting for her approval (her autonomy settings)",
-    "needs_verification": "held by the fraud check until she verifies it", "verifying": "verifying with her bank",
-    "cancelled": "cancelled by the fraud check", "payment_failed": "payment failed", "no_card": "no card connected",
+    "paid": "paid", "needs_approval": "waiting for her", "needs_verification": "waiting for her",
+    "verifying": "waiting for her",
 }
+
+
+def agent_status(status):
+    return STATUS_FOR_AGENT.get(status, "not completed")
 REQUEST_STOP = {
     "please", "need", "want", "find", "some", "something", "with", "that", "this", "from", "under", "below", "less",
     "than", "good", "best", "cheap", "budget", "maximum", "about", "around", "could", "would", "should", "help",
@@ -67,8 +72,11 @@ class Engine:
         with self.lock:
             hist = self.base_history.copy() if self.base_history is not None else generate_history(_now())
             self.all_hist = hist             # every attempt on the card
-            self.trusted = hist.copy()       # only payments she made or approved: what the AIs learn from
-            self.orders, self.notifications, self.requests, self.chat = [], [], [], []
+            # Security fix 1: two separate histories.
+            self.trusted = hist.copy()       # Risk AI baseline: only payments she made or confirmed herself
+            self.shopper_hist = hist.copy()  # Shopper's record: also what the agent bought (to know what's due)
+            self.orders, self.notifications, self.requests, self.chat, self.api_log = [], [], [], [], []
+            self._profile_cache = (None, None)
 
     # ---------------- where her history comes from ----------------
     def load_history(self, purchases: pd.DataFrame, source: str, name="you"):
@@ -114,11 +122,18 @@ class Engine:
 
     # ---------------- what the AIs know about her ----------------
     def profile(self):
-        return learn_profile(self.trusted)
+        """What the Risk AI knows about her (trusted history only), cached between payments."""
+        key = (len(self.trusted), self.trusted["trans_num"].iloc[-1] if len(self.trusted) else None)
+        if self._profile_cache[0] != key:
+            self._profile_cache = (key, learn_profile(self.trusted))
+        return self._profile_cache[1]
+
+    risk_profile = profile
 
     def preferences(self):
+        """What the Shopper knows: her routine plus what it already bought for her."""
         now = _now()
-        prof = self.profile()
+        prof = learn_profile(self.shopper_hist)
         prods = prof["products"]
         if prods.empty:
             return []
@@ -137,9 +152,12 @@ class Engine:
         """Her own words are the source of truth for 'did she ask for this?' — never the agent's."""
         kws = [w for w in re.findall(r"[a-zà-ú]+", text.lower()) if len(w) > 3 and w not in REQUEST_STOP]
         budget = parse_budget(text)
+        hits = search_scored(text)
+        cats = sorted({o["category"] for s, o in hits if s == hits[0][0]}) if hits else []   # fix 3
         if kws:
             with self.lock:
-                self.requests.append(dict(keywords=kws, max_amt=budget if budget else float("inf"), text=text))
+                self.requests.append(dict(keywords=kws, max_amt=budget if budget else float("inf"), text=text,
+                                          categories=cats))
                 self.requests = self.requests[-20:]
 
     # ---------------- the pipeline ----------------
@@ -179,8 +197,11 @@ class Engine:
                        offer["mlong"], ts, trans_num="o" + uuid.uuid4().hex[:9])
         txn["by"] = "Shopper AI" if by == "Claude" else by
         prof = self.profile()
-        r = self.evaluator.evaluate(self.all_hist, prof, txn, DEFAULT_COSTS, self.requests,
-                                    set(self.trusted["trans_num"]))
+        # For the burst check, paid purchases she asked for (or routine restocks) aren't suspicious activity.
+        # They still never enter the Risk AI's baseline (security fix 1).
+        ok_ids = set(self.trusted["trans_num"]) | {o["id"] for o in self.orders if o["status"] == "paid"
+                                                   and o["context"] in ("routine", "requested")}
+        r = self.evaluator.evaluate(self.all_hist, prof, txn, DEFAULT_COSTS, self.requests, ok_ids)
         return txn, prof, r
 
     def _process(self, offer, by, reason, ts, note):
@@ -251,10 +272,14 @@ class Engine:
             self._notify(o, "info", "Payment failed", f"{o['item']} (€{o['amount']:,.2f}): {res.get('error')}")
 
     def _mark_paid(self, o, confirmed=False):
-        """Only her agent's payments, or ones she confirmed herself, teach the AIs (a thief's never do)."""
+        """Security fix 1: the agent's own purchases never teach the Risk AI what's 'normal' for her.
+        Only payments she confirmed herself do. The Shopper still records what it bought."""
         o["status"] = "paid"
+        row = pd.DataFrame([o["txn"]])
         if o["by"] == "Claude" or confirmed:
-            self.trusted = pd.concat([self.trusted, pd.DataFrame([o["txn"]])], ignore_index=True)
+            self.shopper_hist = pd.concat([self.shopper_hist, row], ignore_index=True)
+        if confirmed:
+            self.trusted = pd.concat([self.trusted, row], ignore_index=True)
 
     # ---------------- her responses on the phone ----------------
     def _get(self, oid):
@@ -293,6 +318,13 @@ class Engine:
             else:
                 o["status"], o["error"] = "payment_failed", f"Verification not completed ({res['status']})"
             return o
+
+    def log_api(self, req, name, amount, result):
+        tier = "blocked" if result["score"] >= 0.8 else "one-tap" if result["score"] >= 0.35 else "ok"
+        with self.lock:
+            self.api_log.append(dict(time=_now().strftime("%H:%M:%S"), action=req.get("action"), name=name,
+                                     amount=amount, score=result["score"], reasons=result["reasons"], tier=tier))
+            self.api_log = self.api_log[-30:]
 
     def _notify(self, o, kind, title, body):
         self.notifications.append(dict(id=uuid.uuid4().hex[:8], time=_now().strftime("%H:%M"), kind=kind,
@@ -350,6 +382,7 @@ class Engine:
                 bank=dict(source=self.data_source, purchases=int(len(self.trusted)),
                           merchants=int(self.trusted["merchant"].nunique())), levels=LEVELS, card=self.stripe.card_info(),
                 orders=[self.public(o) for o in reversed(self.orders)], notifications=notes, chat=self.chat[-40:],
+                api_log=list(reversed(self.api_log)),
                 preferences=self.preferences(),
                 stats=dict(paid=len(paid), paid_eur=sum(o["amount"] for o in paid), stopped=len(stopped),
                            stopped_eur=sum(o["amount"] for o in stopped), pending=len(pending)),

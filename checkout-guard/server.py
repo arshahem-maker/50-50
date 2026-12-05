@@ -11,8 +11,11 @@ except ImportError:
 from flask import Flask, jsonify, render_template, request
 from werkzeug.exceptions import HTTPException
 
+import time
+
 import bank_import
 import claude_agent
+import risk_api
 from catalog import BY_ID, STOLEN_CARD_OFFER
 from engine import Engine
 from obp_service import OBPClient, OBPError
@@ -25,7 +28,7 @@ obp = OBPClient()
 @app.after_request
 def cors(resp):  # lets your website call this API from another origin during the hackathon
     resp.headers["Access-Control-Allow-Origin"] = "*"
-    resp.headers["Access-Control-Allow-Headers"] = "Content-Type"
+    resp.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization"
     resp.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
     return resp
 
@@ -181,6 +184,19 @@ def payment_complete(oid):
     return ok()
 
 
+# ---- Agent Wallet risk contract (docs/risk-contract.md): set the website's RISK_MODEL_URL to this ----
+@app.post("/risk/score")
+def risk_score():
+    token = os.getenv("RISK_MODEL_TOKEN", "")
+    if token and request.headers.get("Authorization", "") != f"Bearer {token}":
+        return jsonify(error="unauthorized"), 401
+    t0 = time.perf_counter()
+    result = risk_api.score(engine, request.get_json(silent=True) or {})
+    resp = jsonify(result)
+    resp.headers["X-Elapsed-Ms"] = f"{(time.perf_counter() - t0) * 1000:.0f}"
+    return resp
+
+
 # ---- risk check for any payment (use this from your website) ----
 @app.post("/api/evaluate")
 def evaluate():
@@ -196,4 +212,6 @@ def reset():
 if __name__ == "__main__":
     port = int(os.getenv("PORT", "8000"))
     print(f"\n  Checkout Guard demo → http://localhost:{port}\n")
-    app.run(host="127.0.0.1", port=port, debug=False, threaded=True)
+    if not os.getenv("RISK_MODEL_TOKEN"):
+        print("  note: RISK_MODEL_TOKEN not set, so /risk/score accepts anyone. Set it before exposing this server.\n")
+    app.run(host=os.getenv("HOST", "127.0.0.1"), port=port, debug=False, threaded=True)
