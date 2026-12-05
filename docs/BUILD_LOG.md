@@ -114,3 +114,10 @@ One entry per phase. Newest entries go at the bottom.
 - **Done:** `apps/mcp` (stdio, `@modelcontextprotocol/sdk` 1.32, Zod schemas). Seven tools with agent-facing descriptions. Money calls send `Idempotency-Key`. A 202 reports "awaiting human approval, do not retry". A 403 becomes a plain-language reason. The API key is never logged. Bundled with esbuild to `dist/index.js`. `docs/mcp.md` has the Claude Code and Claude Desktop config.
 - **Tests:** 8 passing (tool behaviour, idempotency, 202 and 403 mapping, input validation, key never in output). Stdio smoke test lists all seven tools.
 - **Still open:** the three-act demo script `scripts/demo-agent.ts`.
+
+## Mobile sign-in and live Overview
+
+- **Date:** 2026-12-05
+- **Branch:** `feat/mobile-signin-overview`
+- **Done:** email one-time-code sign-in (`/login`), session stored in the device secure store, Overview reads the signed-in user's balance and pending top-ups through RLS.
+- **Gaps:** Ledger, Transfers, Market and Account tabs are still placeholders.
