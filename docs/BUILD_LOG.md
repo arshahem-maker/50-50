@@ -98,3 +98,11 @@ One entry per phase. Newest entries go at the bottom.
 - **Branch:** `phase/08-push-backend`
 - **Done:** `push_tokens` table with RLS (owner-only), Expo push delivery with DeviceNotRegistered cleanup, pushes on every new approval (purchase and transfer). Push is best-effort and never fails the approval.
 - **Still open for Phase 8:** the Expo app itself, the approval deep link screen, haptics, EAS config, and the jest-expo test suite.
+
+## Phase 09 — MCP server for agents
+
+- **Date:** 2026-12-05
+- **Branch:** `phase/09-mcp`
+- **Done:** `apps/mcp` (stdio, `@modelcontextprotocol/sdk` 1.32, Zod schemas). Seven tools with agent-facing descriptions. Money calls send `Idempotency-Key`. A 202 reports "awaiting human approval, do not retry". A 403 becomes a plain-language reason. The API key is never logged. Bundled with esbuild to `dist/index.js`. `docs/mcp.md` has the Claude Code and Claude Desktop config.
+- **Tests:** 8 passing (tool behaviour, idempotency, 202 and 403 mapping, input validation, key never in output). Stdio smoke test lists all seven tools.
+- **Still open:** the three-act demo script `scripts/demo-agent.ts`.
