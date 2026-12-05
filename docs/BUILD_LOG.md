@@ -91,3 +91,10 @@ One entry per phase. Newest entries go at the bottom.
 - **Done:** Ledger (filters, cursor paging, responsive table), Approvals (live countdown, approve/decline via Human API), Agents (create with one-time key, revoke), Settings (limits, kill switch with native dialog), Onboarding (SEPA setup intent, confirm funding, plan steps), Overview shell.
 - **Tests:** 13 passing across UI, approval card and euro input. Web build passes with all routes.
 - **Still open for Phase 7:** Stripe Payment Element in onboarding, Realtime on Overview/Ledger/Approvals, Transfers and Marketplace pages, Playwright E2E with PAYMENTS_MODE guard, axe checks, Lighthouse scores.
+
+## Phase 08 — Push backend (part 1)
+
+- **Date:** 2026-12-05
+- **Branch:** `phase/08-push-backend`
+- **Done:** `push_tokens` table with RLS (owner-only), Expo push delivery with DeviceNotRegistered cleanup, pushes on every new approval (purchase and transfer). Push is best-effort and never fails the approval.
+- **Still open for Phase 8:** the Expo app itself, the approval deep link screen, haptics, EAS config, and the jest-expo test suite.
