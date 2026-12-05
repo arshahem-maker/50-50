@@ -6,3 +6,4 @@ model.pkl
 metrics.json
 .env
 .venv/
+!sample_data/*.csv
