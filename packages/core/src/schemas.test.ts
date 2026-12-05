@@ -121,6 +121,16 @@ describe('Human API schemas', () => {
     expect(PolicyUpdateSchema.safeParse({ weekday: null }).success).toBe(true);
   });
 
+  it('risk thresholds are bounded, rounded and ordered', () => {
+    expect(PolicyUpdateSchema.parse({ riskOneTap: 0.304, riskBlock: 0.8 })).toEqual({
+      riskOneTap: 0.3,
+      riskBlock: 0.8,
+    });
+    expect(PolicyUpdateSchema.safeParse({ riskOneTap: 0.01 }).success).toBe(false);
+    expect(PolicyUpdateSchema.safeParse({ riskBlock: 1.2 }).success).toBe(false);
+    expect(PolicyUpdateSchema.safeParse({ riskOneTap: 0.9, riskBlock: 0.5 }).success).toBe(false);
+  });
+
   it('agent name is trimmed and bounded', () => {
     expect(CreateAgentRequestSchema.parse({ name: '  Shopper  ' }).name).toBe('Shopper');
     expect(CreateAgentRequestSchema.safeParse({ name: '' }).success).toBe(false);

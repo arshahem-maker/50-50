@@ -147,3 +147,13 @@ One entry per phase. Newest entries go at the bottom.
 - **Not yet tested:** the approval race and concurrent same-key requests need the live stack.
 - **Decisions:** ADR 0008.
 - **Open:** the 9 candidate findings from the audit that the verifiers did not check (usage limit), and the live Supabase advisors.
+
+## Marketplace catalogue, web purchases and risk & autonomy settings
+
+- **Date:** 2026-12-05
+- **Branch:** `feat/marketplace-and-risk-policy`
+- **Fixed:** the live marketplace showed "Could not load offers" because anonymous visitors could not read the catalogue.
+- **Added:** 25 demo merchants and 43 offers by migration; "Buy with my agent" on the marketplace (real Agent API purchase); a "Risk & autonomy" page with autonomy presets, silent limit, daily cap and per-user risk thresholds used by `decideTier`.
+- **Tests:** core unit (per-user thresholds, schema bounds and order), web unit (risk bands, presets), pgTAP (anon can read the catalogue). Lint, typecheck and unit pass locally.
+- **Needs after merge:** run "Deploy Supabase"; set `AGENT_WALLET_DEMO_API_KEY` in Vercel (server-only) and redeploy.
+- **Decisions:** ADR 0009.

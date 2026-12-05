@@ -6,6 +6,13 @@ export const THRESHOLDS = {
   riskOneTap: 0.35,
 } as const;
 
+export interface RiskThresholds {
+  /** Risk score at or above which an action needs a one-tap approval. */
+  riskOneTap: number;
+  /** Risk score at or above which an action is blocked. */
+  riskBlock: number;
+}
+
 export type Tier = 'silent' | 'one_tap' | 'blocked';
 
 export type CounterpartyTrust = 'trusted' | 'known' | 'new';
@@ -25,6 +32,8 @@ export interface TierInput {
   dailyCap: number;
   silentCap: number;
   paused: boolean;
+  /** The user's own thresholds (spend_limits). Defaults to THRESHOLDS. */
+  thresholds?: RiskThresholds;
 }
 
 export interface TierDecision {
@@ -38,6 +47,7 @@ export interface TierDecision {
  * caller sees every reason that applies (for example new counterparty and above silent limit).
  */
 export function decideTier(input: TierInput): TierDecision {
+  const t = input.thresholds ?? THRESHOLDS;
   // 1. Kill switch
   if (input.paused) {
     return blocked('KILL_SWITCH');
@@ -51,13 +61,13 @@ export function decideTier(input: TierInput): TierDecision {
     return blocked('OUTSIDE_MANDATE');
   }
   // 4. High risk
-  if (input.riskScore >= THRESHOLDS.riskBlock) {
+  if (input.riskScore >= t.riskBlock) {
     return blocked('HIGH_RISK');
   }
 
   const oneTap = new Set<ReasonCode>();
   // 5. Elevated risk
-  if (input.riskScore >= THRESHOLDS.riskOneTap) {
+  if (input.riskScore >= t.riskOneTap) {
     oneTap.add('ELEVATED_RISK');
   }
   // 6. New counterparty or unverified merchant

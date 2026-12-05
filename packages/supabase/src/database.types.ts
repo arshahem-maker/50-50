@@ -566,6 +566,8 @@ export type Database = {
           daily_cap_cents: number;
           id: string;
           paused: boolean;
+          risk_block: number;
+          risk_one_tap: number;
           silent_cap_cents: number;
           user_id: string;
         };
@@ -575,6 +577,8 @@ export type Database = {
           daily_cap_cents?: number;
           id?: string;
           paused?: boolean;
+          risk_block?: number;
+          risk_one_tap?: number;
           silent_cap_cents?: number;
           user_id: string;
         };
@@ -583,6 +587,8 @@ export type Database = {
           daily_cap_cents?: number;
           id?: string;
           paused?: boolean;
+          risk_block?: number;
+          risk_one_tap?: number;
           silent_cap_cents?: number;
           user_id?: string;
         };

@@ -3,10 +3,12 @@ import { Card, Pill } from '@/components/ui';
 import { eur } from '@/lib/format';
 import { detectPaymentRedirect } from '@agent-wallet/core';
 
+import { BuyButton } from './buy-button';
+
 /**
  * Marketplace. Offers are matched by intent tags and text. An offer with payment-redirect language is shown in
- * coral as blocked, because the platform will refuse to buy it. Buying from the web goes through an agent
- * mandate (MASTER §4 Phase 7), wired with the agent flow.
+ * coral as blocked, because the platform will refuse to buy it. "Buy with my agent" runs a real purchase
+ * through the Agent API with the demo agent (ADR 0009): mandate, limits, risk model and tier rules apply.
  */
 export default async function MarketplacePage({
   searchParams,
@@ -17,9 +19,10 @@ export default async function MarketplacePage({
   const supabase = await createServerSupabase();
   let query = supabase
     .from('offers')
-    .select('id, title, description, price_cents, intent_tags, merchants(name, verified)')
+    .select('id, title, description, price_cents, intent_tags, merchants(name, category, verified)')
     .eq('active', true)
-    .limit(50);
+    .order('created_at', { ascending: true })
+    .limit(100);
   if (intent.trim() !== '') {
     const term = intent.trim().replace(/[%_,]/g, '');
     query = query.or(`title.ilike.%${term}%,description.ilike.%${term}%`);
@@ -44,7 +47,11 @@ export default async function MarketplacePage({
       {data !== null && data.length === 0 && <Card>No offers match. Try a broader search.</Card>}
       <ul className="grid gap-4 md:grid-cols-2" aria-label="Offers">
         {(data ?? []).map((o) => {
-          const merchant = o.merchants as unknown as { name: string; verified: boolean } | null;
+          const merchant = o.merchants as unknown as {
+            name: string;
+            category: string;
+            verified: boolean;
+          } | null;
           const blocked = detectPaymentRedirect(`${o.title} ${o.description}`).length > 0;
           return (
             <li key={o.id}>
@@ -64,7 +71,11 @@ export default async function MarketplacePage({
                     <Pill tone="mint">clear</Pill>
                   )}
                   {merchant?.verified === false && <Pill tone="amber">unverified merchant</Pill>}
+                  {merchant?.category !== undefined && (
+                    <Pill tone="muted">{merchant.category.replace('_', ' ')}</Pill>
+                  )}
                 </div>
+                <BuyButton offerId={o.id} />
               </Card>
             </li>
           );

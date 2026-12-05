@@ -3,6 +3,7 @@ import {
   CreateMandateRequestSchema,
   decideTier,
   type ReasonCode,
+  type RiskThresholds,
   LedgerQuerySchema,
   OffersQuerySchema,
   PurchaseRequestSchema,
@@ -78,11 +79,22 @@ async function dailySpent(admin: Admin, ownerId: string): Promise<number> {
 async function limits(
   admin: Admin,
   ownerId: string,
-): Promise<{ dailyCap: number; silentCap: number; paused: boolean }> {
-  const row = must<{ daily_cap_cents: number; silent_cap_cents: number; paused: boolean }>(
+): Promise<{
+  dailyCap: number;
+  silentCap: number;
+  paused: boolean;
+  thresholds: RiskThresholds;
+}> {
+  const row = must<{
+    daily_cap_cents: number;
+    silent_cap_cents: number;
+    paused: boolean;
+    risk_one_tap: number;
+    risk_block: number;
+  }>(
     await admin
       .from('spend_limits')
-      .select('daily_cap_cents, silent_cap_cents, paused')
+      .select('daily_cap_cents, silent_cap_cents, paused, risk_one_tap, risk_block')
       .eq('user_id', ownerId)
       .maybeSingle(),
     'spend limits',
@@ -91,6 +103,8 @@ async function limits(
     dailyCap: Number(row.daily_cap_cents),
     silentCap: Number(row.silent_cap_cents),
     paused: row.paused,
+    // The user's own thresholds (Risk & autonomy page); the columns default to 0.35 and 0.80.
+    thresholds: { riskOneTap: Number(row.risk_one_tap), riskBlock: Number(row.risk_block) },
   };
 }
 
@@ -236,6 +250,7 @@ async function purchase(admin: Admin, ctx: AgentContext, req: Request): Promise<
     dailyCap: lim.dailyCap,
     silentCap: lim.silentCap,
     paused: lim.paused,
+    thresholds: lim.thresholds,
   });
   const reasons = uniqueReasons(decision.reasons, risk.reasons as ReasonCode[]);
   log('info', 'purchase.decided', {
@@ -373,6 +388,7 @@ async function transfer(admin: Admin, ctx: AgentContext, req: Request): Promise<
     dailyCap: lim.dailyCap,
     silentCap: lim.silentCap,
     paused: lim.paused,
+    thresholds: lim.thresholds,
   });
   const reasons = uniqueReasons(decision.reasons, risk.reasons as ReasonCode[]);
 

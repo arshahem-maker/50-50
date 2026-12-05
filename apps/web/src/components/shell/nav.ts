@@ -8,6 +8,7 @@ export interface NavItem {
     | 'ledger'
     | 'agents'
     | 'approvals'
+    | 'risk'
     | 'account'
     | 'settings';
 }
@@ -20,6 +21,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { href: '/ledger', label: 'Ledger', icon: 'ledger' },
   { href: '/agents', label: 'Agents', icon: 'agents' },
   { href: '/approvals', label: 'Approvals', icon: 'approvals' },
+  { href: '/risk', label: 'Risk & autonomy', icon: 'risk' },
   { href: '/onboarding', label: 'Account', icon: 'account' },
   { href: '/settings', label: 'Settings', icon: 'settings' },
 ];
