@@ -27,6 +27,6 @@
     "@agent-wallet/config": "workspace:*",
     "prettier": "^3.10.2",
     "turbo": "^2.11.13",
-    "typescript": "5.9.3"
+    "typescript": "7.0.2"
   }
 }
