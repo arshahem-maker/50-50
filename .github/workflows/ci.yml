@@ -105,10 +105,13 @@ jobs:
           pnpm sync:core
           git diff --exit-code supabase/functions/_core
       - name: Start local Supabase and serve functions
+        env:
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
         run: |
           supabase start
           supabase db reset
-          nohup supabase functions serve > functions.log 2>&1 &
+          printf 'STRIPE_SECRET_KEY=%s\n' "$STRIPE_SECRET_KEY" > supabase/.env
+          nohup supabase functions serve --env-file supabase/.env > functions.log 2>&1 &
           for i in $(seq 1 60); do curl -sf -X OPTIONS http://127.0.0.1:54321/functions/v1/risk-score -o /dev/null && break; sleep 2; done
       - name: Unit tests
         run: pnpm test:functions
