@@ -48,6 +48,7 @@ function render() {
   renderOrders();
   renderPhone();
   renderRoutine();
+  renderApiLog();
 }
 
 // ---------------- header ----------------
@@ -401,7 +402,34 @@ function renderRoutine() {
     .join('');
 }
 
+// ---------------- requests from the Agent Wallet website ----------------
+function renderApiLog() {
+  if (!$('#api-log')) return;
+  const L = STATE.api_log || [];
+  const color = { ok: 'b-paid', 'one-tap': 'b-pending', blocked: 'b-stopped' };
+  $('#api-log').innerHTML = L.length
+    ? L.slice(0, 8)
+        .map(
+          (r) => `<div class="routine-row"><span>${esc(r.name)}
+      <br><span class="muted small">${esc(r.time)} · ${esc(r.action)} · ${esc(r.reasons.map((x) => x.replace(/_/g, ' ').toLowerCase()).join(', ') || 'no flags')}</span></span>
+      <span style="text-align:right"><b>${eur(r.amount)}</b><br><span class="badge ${color[r.tier]}">${Math.round(r.score * 100)}% · ${esc(r.tier)}</span></span></div>`,
+        )
+        .join('')
+    : `<p class="muted small">None yet. Set the website's RISK_MODEL_URL to this server's /risk/score and its checks appear here live.</p>`;
+}
+
 // ---------------- boot ----------------
+setInterval(() => {
+  if (!busy && STATE)
+    api('/api/state')
+      .then((s) => {
+        STATE = s;
+        renderApiLog();
+        renderPhone();
+      })
+      .catch(() => {});
+}, 4000);
+
 async function init() {
   CFG = await api('/api/config');
   renderChips();

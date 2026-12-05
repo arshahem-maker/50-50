@@ -104,10 +104,12 @@ def preference_terms(prof: dict, txn: dict) -> list:
 
     # 3. Time of day (skipped when her history only has dates, e.g. many bank statements)
     if prof.get("has_times", True):
-        hc = prof["hour_counts"].get(hour, 0)
+        # neighbouring hours count too (someone who shops at 12:00 and 14:00 isn't unusual at 13:00)
+        hc = sum(w * prof["hour_counts"].get((hour + d) % 24, 0) for d, w in ((-2, .1), (-1, .2), (0, .4), (1, .2), (2, .1)))
+        hc = round(hc / 0.4, 1)
         p_u = (hc + 0.5) / (N + 12)
         llr = np.log(FRAUD_HOUR[hour] / p_u)
-        reason = f"{hour:02d}:00 is {'a usual' if llr < 0 else 'an unusual'} time for her ({hc} past purchases)"
+        reason = f"{hour:02d}:00 is {'a usual' if llr < 0 else 'an unusual'} time for her (~{hc:.0f} past purchases around then)"
     else:
         llr, reason = 0.0, "her bank history has no times, so time of day isn't used"
     terms.append(dict(factor="Time of day", llr=llr, reason=reason))

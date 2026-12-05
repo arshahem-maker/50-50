@@ -76,11 +76,15 @@ class RiskModel:
         z = HEURISTIC_BIAS + sum(contrib.values())
         return 1 / (1 + np.exp(-z)), contrib
 
-    def score(self, history: pd.DataFrame, txn: dict):
-        """Score one new transaction given the card's history. Returns (p, reasons, feature_row)."""
+    def score(self, history: pd.DataFrame, txn: dict, overrides=None):
+        """Score one new transaction given the card's history. Returns (p, reasons, feature_row).
+        overrides: feature values supplied by the caller (e.g. the website's own 24h counts)."""
         df = pd.concat([history, pd.DataFrame([txn])], ignore_index=True)
         feats = build_features(df)
-        row = feats.loc[feats["trans_num"] == txn["trans_num"]].iloc[0]
+        row = feats.loc[feats["trans_num"] == txn["trans_num"]].iloc[0].copy()
+        for k, v in (overrides or {}).items():
+            if v is not None and k in row.index:
+                row[k] = float(v)
 
         if self.model is None:
             p, contrib = self._heuristic(row)

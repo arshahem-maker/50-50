@@ -1,6 +1,8 @@
 """The Risk AI: population fraud model + the consumer's own preferences + her instructions
 -> fraud probability, an amount-scaled risk score, and the cheapest action
 (approve / extra check / decline)."""
+import re
+
 import numpy as np
 import pandas as pd
 
@@ -37,7 +39,9 @@ def instruction_context(profile, txn, user_requests):
         return "direct"
     name = str(txn.get("product", "")).lower()
     for r in user_requests:
-        if any(k in name for k in r["keywords"]) and txn["amt"] <= r["max_amt"]:
+        words = any(re.search(r"(?<![a-z])" + re.escape(k), name) for k in r["keywords"])
+        cat_ok = not r.get("categories") or txn["category"] in r["categories"]   # merchant-written names alone aren't enough
+        if words and cat_ok and txn["amt"] <= r["max_amt"]:
             return "requested"
     if txn.get("product") in routine_products(profile):
         return "routine"

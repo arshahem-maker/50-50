@@ -28,6 +28,49 @@ Everything works without keys: a demo card stands in for Stripe and a built-in a
 - **Claude:** put `ANTHROPIC_API_KEY` in `.env`. Claude gets three tools: `get_preferences`, `search_catalog`,
   `place_order`. It never pays directly: `place_order` goes through the risk pipeline.
 
+## Connect to the Agent Wallet website (risk model)
+
+The website's `risk-score` function sends every agent purchase, transfer and top-up to `RISK_MODEL_URL` (see
+`docs/risk-contract.md`). This server answers at **`POST /risk/score`** with the Risk AI's score (typically ~30 ms,
+limit 1500 ms). Every check shows live in the **"Risk checks from the website"** panel on this demo page.
+
+1. **This server:** in `checkout-guard/.env` set `RISK_MODEL_TOKEN` to a long random string, e.g. from PowerShell
+   `[guid]::NewGuid().ToString("N") + [guid]::NewGuid().ToString("N")`. Start with `py server.py`, or
+   `$env:HOST="0.0.0.0"; py server.py` if the website runs on another laptop.
+2. **The website** (set the same token as `RISK_MODEL_TOKEN`, plus `RISK_MODEL_URL`):
+
+   | Website runs…                                    | `RISK_MODEL_URL`                                                                                          | Where to set it                                                                                     |
+   | ------------------------------------------------ | --------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+   | Local Supabase, same laptop                      | `http://host.docker.internal:8000/risk/score`                                                             | the env file you serve functions with (CI uses `supabase/.env`); restart `supabase functions serve` |
+   | Local Supabase, another laptop on the same Wi-Fi | `http://<this laptop's IP from ipconfig>:8000/risk/score`                                                 | same; allow the Windows firewall prompt                                                             |
+   | Hosted Supabase                                  | run `cloudflared tunnel --url http://localhost:8000`, use `https://<random>.trycloudflare.com/risk/score` | `supabase secrets set RISK_MODEL_URL=… RISK_MODEL_TOKEN=… --project-ref <ref>`                      |
+
+3. **Check:** make a purchase on the website. It appears in the panel, and the website records
+   `modelVersion: "checkout-guard-1 (lgbm+personal)"`. If this server is down or slow, the website fails closed
+   (holds payments for one-tap), so nothing is silently allowed.
+
+How a website request is scored: the trained fraud model (using the website's own 24 h and 10 min activity counts), the
+user's personal habits from the history loaded here (demo, Open Bank Project or statement), merchant verification, new
+counterparty, bursts (more than 5 actions in 10 min always needs one tap), and the website's own payment-redirect rule
+("ignore previous", "IBAN", "send to"…), which blocks on its own. Reason codes include the website's shared ones
+(`AMOUNT_ABOVE_AVERAGE`, `UNVERIFIED_MERCHANT`, `NEW_COUNTERPARTY`, `BURST_ACTIVITY`, `PAYMENT_REDIRECT_INTENT`) plus
+`NEW_MERCHANT_FOR_USER`, `UNUSUAL_CATEGORY_FOR_USER`, `UNUSUAL_TIME_FOR_USER` and `FRAUD_PATTERN_MATCH`.
+Single-user demo: every `userId` is scored against the one history loaded in this server.
+
+## Security design: the shopping agent and the fraud check stay separate
+
+1. **The agent can't teach the Risk AI what's normal.** The Risk AI learns only from payments the user made or confirmed
+   herself. The agent's own purchases go into a separate shopping record (so it knows what's due). Six auto-paid gift
+   cards still leave the gift-card merchant unfamiliar to the Risk AI.
+2. **The agent never sees the score.** It only learns "paid", "waiting for her" or "not completed", so a hijacked agent
+   can't probe the thresholds.
+3. **"She asked for it" needs more than a word in a product name.** A request counts only if the item matches her
+   words _and_ the category her request points to _and_ her budget. A scam "Laptop gift card" no longer counts as the
+   laptop she asked for. (In production, the category would come from the card network's merchant code, which merchants
+   can't edit.)
+4. **On the website,** the mandate text is the user's, but the offer description is the merchant's, so the risk model
+   doesn't use that text to decide "she asked for it". The website's own mandate check does.
+
 ## Purchase history: where the AIs learn her habits
 
 Panel **2 · Load purchase history** on the page (or the API below) switches between:
