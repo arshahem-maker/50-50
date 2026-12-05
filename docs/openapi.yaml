@@ -1,0 +1,330 @@
+openapi: 3.1.0
+info:
+  title: Agent Wallet API
+  version: 0.4.0
+  description: |
+    Agent API (for AI agents) and Human API (for the signed-in owner). Money moves only through platform
+    limits: a request may execute silently (201), wait for a one-tap approval (202), or be blocked (403).
+servers:
+  - url: https://{projectRef}.supabase.co/functions/v1
+    variables:
+      projectRef:
+        default: pvbstfycgvcbktqzrang
+security:
+  - agentKey: []
+paths:
+  /agent-api/v1/balance:
+    get:
+      summary: Balance, pending, daily spend, cap and kill-switch state
+      responses:
+        '200':
+          {
+            description: OK,
+            content: { application/json: { schema: { $ref: '#/components/schemas/Balance' } } },
+          }
+        '401': { $ref: '#/components/responses/Error' }
+  /agent-api/v1/offers:
+    get:
+      summary: Ranked offers for an intent
+      parameters:
+        - { name: intent, in: query, required: true, schema: { type: string, maxLength: 500 } }
+        - {
+            name: limit,
+            in: query,
+            schema: { type: integer, minimum: 1, maximum: 50, default: 10 },
+          }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [offers]
+                properties:
+                  offers: { type: array, items: { $ref: '#/components/schemas/Offer' } }
+  /agent-api/v1/mandates:
+    post:
+      summary: Create a mandate
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/CreateMandate' } } }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  mandateId: { type: string, format: uuid }
+                  maxCents: { type: integer }
+                  expiresAt: { type: string, format: date-time }
+                  category: { type: [string, 'null'] }
+        '400': { $ref: '#/components/responses/Error' }
+  /agent-api/v1/purchases:
+    post:
+      summary: Buy an offer under a mandate
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [mandateId, offerId]
+              properties:
+                mandateId: { type: string, format: uuid }
+                offerId: { type: string, format: uuid }
+      responses:
+        '201': { $ref: '#/components/responses/Executed' }
+        '202': { $ref: '#/components/responses/Pending' }
+        '403': { $ref: '#/components/responses/Blocked' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /agent-api/v1/transfers:
+    post:
+      summary: Send money to another user by handle
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [toHandle, amountCents]
+              properties:
+                toHandle: { type: string, pattern: '^[a-z0-9._-]{3,30}$' }
+                amountCents: { type: integer, minimum: 1 }
+                memo: { type: string, maxLength: 140 }
+      responses:
+        '201': { $ref: '#/components/responses/Executed' }
+        '202': { $ref: '#/components/responses/Pending' }
+        '403': { $ref: '#/components/responses/Blocked' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /agent-api/v1/approvals/{id}:
+    get:
+      summary: Poll an approval
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: { type: string, format: uuid }
+                  status: { type: string, enum: [pending, approved, declined, expired] }
+                  reasonCodes: { type: array, items: { type: string } }
+                  riskScore: { type: [number, 'null'] }
+                  expiresAt: { type: string, format: date-time }
+                  decidedAt: { type: [string, 'null'], format: date-time }
+  /agent-api/v1/ledger:
+    get:
+      summary: Own ledger, newest first
+      parameters:
+        - {
+            name: limit,
+            in: query,
+            schema: { type: integer, minimum: 1, maximum: 100, default: 25 },
+          }
+        - { name: cursor, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  entries: { type: array, items: { $ref: '#/components/schemas/LedgerEntry' } }
+                  nextCursor: { type: [string, 'null'] }
+  /human-api/agents:
+    post:
+      summary: Create an agent. The API key is returned once.
+      security: [{ userJwt: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              {
+                type: object,
+                required: [name],
+                properties: { name: { type: string, maxLength: 80 } },
+              }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  agentId: { type: string, format: uuid }
+                  name: { type: string }
+                  apiKey: { type: string, description: 'Shown once. Store it now.' }
+                  prefix: { type: string }
+  /human-api/agents/{id}/revoke:
+    post:
+      summary: Revoke an agent, its keys and its active mandates
+      security: [{ userJwt: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        '200': { description: OK }
+  /human-api/approvals/{id}/decide:
+    post:
+      summary: Approve or decline a one-tap action. Approval re-checks limits.
+      security: [{ userJwt: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              {
+                type: object,
+                required: [decision],
+                properties: { decision: { type: string, enum: [approve, decline] } },
+              }
+      responses:
+        '200': { description: OK }
+        '402': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /human-api/kill-switch:
+    post:
+      summary: Pause all spending and revoke active mandates
+      security: [{ userJwt: [] }]
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object, properties: { revokeKeys: { type: boolean } } }
+      responses:
+        '200': { description: OK }
+  /human-api/policy:
+    put:
+      summary: Update top-up policy and spend caps
+      security: [{ userJwt: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, minProperties: 1 }
+      responses:
+        '200': { description: OK }
+  /human-api/setup-intent:
+    post:
+      summary: Start SEPA onboarding (Phase 5)
+      security: [{ userJwt: [] }]
+      responses:
+        '501': { $ref: '#/components/responses/Error' }
+components:
+  securitySchemes:
+    agentKey: { type: http, scheme: bearer, description: 'aw_test_<prefix>_<secret>' }
+    userJwt: { type: http, scheme: bearer, bearerFormat: JWT }
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema: { type: string, minLength: 16, maxLength: 64 }
+  responses:
+    Executed:
+      description: Executed silently
+      content:
+        {
+          application/json:
+            {
+              schema:
+                {
+                  type: object,
+                  properties:
+                    {
+                      ledgerId: { type: string, format: uuid },
+                      status: { type: string, enum: [settled] },
+                      reasons: { type: array, items: { type: string } },
+                    },
+                },
+            },
+        }
+    Pending:
+      description: Waiting for one-tap approval
+      content:
+        {
+          application/json:
+            {
+              schema:
+                {
+                  type: object,
+                  properties:
+                    {
+                      approvalId: { type: string, format: uuid },
+                      status: { type: string, enum: [pending] },
+                      reasons: { type: array, items: { type: string } },
+                    },
+                },
+            },
+        }
+    Blocked:
+      description: Blocked by platform policy. The code is the first reason.
+      content: { application/json: { schema: { $ref: '#/components/schemas/ErrorBody' } } }
+    Conflict:
+      description: Idempotency key reused with a different body
+      content: { application/json: { schema: { $ref: '#/components/schemas/ErrorBody' } } }
+    Error:
+      description: Error
+      content: { application/json: { schema: { $ref: '#/components/schemas/ErrorBody' } } }
+  schemas:
+    ErrorBody:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string }
+            message: { type: string }
+            details: { type: object }
+    Balance:
+      type: object
+      required: [balanceCents, pendingCents, dailySpentCents, dailyCapCents, paused]
+      properties:
+        balanceCents: { type: integer, minimum: 0 }
+        pendingCents: { type: integer, minimum: 0 }
+        dailySpentCents: { type: integer, minimum: 0 }
+        dailyCapCents: { type: integer, minimum: 0 }
+        paused: { type: boolean }
+    Offer:
+      type: object
+      properties:
+        offerId: { type: string, format: uuid }
+        merchantId: { type: string, format: uuid }
+        title: { type: string }
+        merchantName: { type: string }
+        merchantVerified: { type: boolean }
+        priceCents: { type: integer }
+        score: { type: integer }
+        matchedBy: { type: array, items: { type: string } }
+        withinCapCents: { type: integer }
+        redirectSignals: { type: array, items: { type: string } }
+    CreateMandate:
+      type: object
+      required: [intentText, maxCents]
+      properties:
+        intentText: { type: string, maxLength: 500 }
+        maxCents: { type: integer, minimum: 1 }
+        merchantId: { type: string, format: uuid }
+        category: { type: string, maxLength: 40 }
+        ttlSeconds: { type: integer, minimum: 1, maximum: 3600, default: 900 }
+    LedgerEntry:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string, enum: [purchase, transfer_out, transfer_in, topup, refund] }
+        amountCents: { type: integer }
+        counterparty: { type: string }
+        decision: { type: string, enum: [silent, one_tap, blocked, policy] }
+        status: { type: string, enum: [pending, settled, failed] }
+        reasonCodes: { type: array, items: { type: string } }
+        createdAt: { type: string, format: date-time }

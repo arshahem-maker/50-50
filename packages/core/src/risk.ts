@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { detectPaymentRedirect } from './injection';
+import { detectPaymentRedirect } from './injection.ts';
 
 /**
  * Risk contract (MASTER §3.5). The model advises; the platform enforces.
@@ -84,7 +84,8 @@ export function rulesStubScore(request: RiskRequest): RiskStubResult {
   }
 
   if (detectPaymentRedirect(request.intentText).length > 0) {
-    score += 0.6;
+    // Payment-redirect language alone is enough to block (see MASTER §3.4, rule 4).
+    score += 0.85;
     reasons.push('PAYMENT_REDIRECT_INTENT');
   }
 

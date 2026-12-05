@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { AgentWalletError, moneyErrorFromMessage, REASON_CODES } from './errors';
+import { AgentWalletError, moneyErrorFromMessage, REASON_CODES } from './errors.ts';
 
 describe('AgentWalletError', () => {
   it('maps codes to HTTP statuses', () => {

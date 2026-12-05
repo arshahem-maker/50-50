@@ -16,12 +16,13 @@
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
     "test:db": "supabase test db",
-    "test:functions": "turbo run test:functions",
+    "test:functions": "deno test --allow-net --allow-env --allow-read --config supabase/functions/deno.json supabase/functions/_shared/",
     "test:e2e": "turbo run test:e2e",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "gen:types": "supabase gen types typescript --local > packages/supabase/src/database.types.ts",
-    "db:reset": "supabase db reset"
+    "db:reset": "supabase db reset",
+    "sync:core": "bash scripts/sync-core.sh"
   },
   "devDependencies": {
     "@agent-wallet/config": "workspace:*",

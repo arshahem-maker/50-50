@@ -32,4 +32,5 @@ Phase 3: the `@agent-wallet/core` domain package. Money, tier decision, mandate 
 - Phase 4 writes `docs/risk-contract.md` for the `context` and `recent.count10min` extensions (ADR 0005).
 
 ---
+
 🤖 Generated with [Claude Code](https://claude.com/claude-code)

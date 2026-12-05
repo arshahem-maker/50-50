@@ -1,5 +1,5 @@
-import { AgentWalletError } from './errors';
-import { toCents } from './money';
+import { AgentWalletError } from './errors.ts';
+import { toCents } from './money.ts';
 
 /** Compiles an intent into mandate limits. Pure and deterministic. */
 

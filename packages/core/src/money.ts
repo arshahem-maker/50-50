@@ -1,4 +1,4 @@
-import { AgentWalletError } from './errors';
+import { AgentWalletError } from './errors.ts';
 
 /** Integer cents, EUR only. Never floats for money. */
 

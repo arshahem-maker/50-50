@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { AgentWalletError } from './errors';
-import { compileMandate, DEFAULT_TTL_SECONDS, MAX_TTL_SECONDS } from './mandates';
+import { AgentWalletError } from './errors.ts';
+import { compileMandate, DEFAULT_TTL_SECONDS, MAX_TTL_SECONDS } from './mandates.ts';
 
 const ctx = { dailyRemainingCents: 25000, silentCapCents: 5000 };
 

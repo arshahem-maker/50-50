@@ -1,4 +1,4 @@
-import type { ReasonCode } from './errors';
+import type { ReasonCode } from './errors.ts';
 
 /** Tunable thresholds. Change them here only; SQL checks mirror these values. */
 export const THRESHOLDS = {

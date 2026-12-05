@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { AgentWalletError } from './errors';
-import { assertCents, formatEUR, toCents } from './money';
+import { AgentWalletError } from './errors.ts';
+import { assertCents, formatEUR, toCents } from './money.ts';
 
 describe('toCents', () => {
   it.each<[string, number]>([
