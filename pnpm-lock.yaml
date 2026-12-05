@@ -252,6 +252,9 @@ importers:
       '@types/react':
         specifier: ~19.2.18
         version: 19.2.18
+      eslint:
+        specifier: ^10.16.0
+        version: 10.16.0(jiti@2.7.0)(supports-color@8.1.1)
       jest-expo:
         specifier: '*'
         version: 58.0.16(@babel/core@7.29.17(supports-color@8.1.1))(@react-native/jest-preset@0.88.1(@babel/core@7.29.17(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1))(@types/react@19.2.18)(expo@58.1.1)(jest@30.5.2(@types/node@26.6.11)(supports-color@8.1.1))(react-native@0.88.1(@babel/core@7.29.17(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.17(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.18)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1)

@@ -1,6 +1,5 @@
-import { Stack } from 'expo-router';
-
 import { colors } from '@agent-wallet/tokens';
+import { Stack } from 'expo-router';
 
 /** Root stack: the tab bar lives in (tabs); approval detail and modal screens sit above it. */
 export default function RootLayout() {

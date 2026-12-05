@@ -17,7 +17,10 @@ describe('HumanApiClient.decideApproval', () => {
 
   it('surfaces the API error message', async () => {
     const fake = (async () =>
-      new Response(JSON.stringify({ error: { code: 'MANDATE_NOT_ACTIVE', message: 'Approval is expired' } }), { status: 409 })) as unknown as typeof fetch;
+      new Response(
+        JSON.stringify({ error: { code: 'MANDATE_NOT_ACTIVE', message: 'Approval is expired' } }),
+        { status: 409 },
+      )) as unknown as typeof fetch;
     const client = new HumanApiClient('https://x.test', async () => 'tok', fake);
     await expect(client.decideApproval('ap-1', 'decline')).rejects.toThrow('Approval is expired');
   });

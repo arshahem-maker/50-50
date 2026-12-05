@@ -2,10 +2,13 @@ import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
 /** Registers this device's Expo push token. Returns null when permission is denied or on a simulator. */
-export async function registerPushToken(): Promise<{ token: string; platform: 'ios' | 'android' } | null> {
-  const { status: existing } = await Notifications.getPermissionsAsync();
-  const status = existing === 'granted' ? existing : (await Notifications.requestPermissionsAsync()).status;
-  if (status !== 'granted') return null;
+export async function registerPushToken(): Promise<{
+  token: string;
+  platform: 'ios' | 'android';
+} | null> {
+  const current = await Notifications.getPermissionsAsync();
+  const granted = current.granted || (await Notifications.requestPermissionsAsync()).granted;
+  if (!granted) return null;
   const projectId = process.env.EXPO_PUBLIC_EAS_PROJECT_ID;
   const { data } = await Notifications.getExpoPushTokenAsync(projectId ? { projectId } : undefined);
   const platform = Platform.OS === 'ios' ? 'ios' : 'android';

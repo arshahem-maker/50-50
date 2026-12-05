@@ -296,7 +296,12 @@ async function purchase(admin: Admin, ctx: AgentContext, req: Request): Promise<
       request_hash: hash,
     });
     if (error !== null) throw new Error(`idempotency insert: ${error.message}`);
-    await notifyApproval(admin, ctx.ownerId, approval.id, `${merchant.name} · ${(amount / 100).toFixed(2)} EUR`);
+    await notifyApproval(
+      admin,
+      ctx.ownerId,
+      approval.id,
+      `${merchant.name} · ${(amount / 100).toFixed(2)} EUR`,
+    );
     return json({ approvalId: approval.id, status: 'pending', reasons }, 202);
   }
 
@@ -422,7 +427,12 @@ async function transfer(admin: Admin, ctx: AgentContext, req: Request): Promise<
       request_hash: hash,
     });
     if (error !== null) throw new Error(`idempotency insert: ${error.message}`);
-    await notifyApproval(admin, ctx.ownerId, approval.id, `Send ${(amount / 100).toFixed(2)} EUR to @${target.handle}`);
+    await notifyApproval(
+      admin,
+      ctx.ownerId,
+      approval.id,
+      `Send ${(amount / 100).toFixed(2)} EUR to @${target.handle}`,
+    );
     return json({ approvalId: approval.id, status: 'pending', reasons }, 202);
   }
 

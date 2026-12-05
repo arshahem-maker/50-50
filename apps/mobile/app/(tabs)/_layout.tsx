@@ -1,6 +1,5 @@
-import { Tabs } from 'expo-router';
-
 import { colors } from '@agent-wallet/tokens';
+import { Tabs } from 'expo-router';
 
 /** Bottom tab bar: Overview, Transfers, Market, Ledger, Account (MASTER §3.10). */
 export default function TabsLayout() {
