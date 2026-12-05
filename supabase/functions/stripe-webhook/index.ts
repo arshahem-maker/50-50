@@ -36,21 +36,35 @@ Deno.serve(async (req) => {
     }
 
     const admin = adminClient();
-    const { error: insertErr } = await admin
+    // Dedupe on processed_at, not on row existence: a row left unprocessed by a failed attempt must
+    // be re-driven when Stripe redelivers, otherwise the event is dropped permanently.
+    const { data: existing, error: lookupErr } = await admin
       .from('stripe_events')
-      .insert({ id: event.id, type: event.type });
-    if (insertErr !== null) {
-      if (insertErr.code === '23505') {
-        return json({ received: true, duplicate: true });
+      .select('processed_at')
+      .eq('id', event.id)
+      .maybeSingle();
+    if (lookupErr !== null) throw new Error(`event lookup: ${lookupErr.message}`);
+    if (existing !== null && existing.processed_at !== null) {
+      return json({ received: true, duplicate: true });
+    }
+    if (existing === null) {
+      const { error: insertErr } = await admin
+        .from('stripe_events')
+        .insert({ id: event.id, type: event.type });
+      if (insertErr !== null) {
+        // Another delivery inserted the row first and may still be running: fail so Stripe retries.
+        if (insertErr.code === '23505') throw new Error('event already in progress');
+        throw new Error(`event record: ${insertErr.message}`);
       }
-      throw new Error(`event record: ${insertErr.message}`);
     }
 
+    // handle() must be idempotent: settle and activation both no-op on already-applied state.
     await handle(admin, stripe, event);
-    await admin
+    const { error: markErr } = await admin
       .from('stripe_events')
       .update({ processed_at: new Date().toISOString() })
       .eq('id', event.id);
+    if (markErr !== null) throw new Error(`event mark: ${markErr.message}`);
     return json({ received: true });
   } catch (err) {
     return errorResponse(err);

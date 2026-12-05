@@ -276,7 +276,8 @@ async function manualTopup(admin: Admin, userId: string, req: Request): Promise<
 /** Human-initiated transfer. Same atomic money function as the agent path, with no agent attached. */
 async function humanTransfer(admin: Admin, userId: string, req: Request): Promise<Response> {
   const body = TransferRequestSchema.parse(await readJson(req));
-  const key = requireIdempotencyKey(req);
+  // Scoped to the owner: a key is only unique per account, never across tenants.
+  const key = `${userId}:${requireIdempotencyKey(req)}`;
   const hash = await requestHash('human-transfer', body);
   const target = must<{ id: string }>(
     await admin.from('profiles').select('id').eq('handle', body.toHandle).maybeSingle(),
