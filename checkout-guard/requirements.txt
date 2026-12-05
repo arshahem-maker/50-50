@@ -1,7 +1,12 @@
-streamlit>=1.50
+# web demo (server.py)
+flask
+stripe
+anthropic
+python-dotenv
 pandas
 numpy
+# risk dashboard (app.py) and model training (train.py)
+streamlit>=1.50
 altair
 lightgbm
 scikit-learn
-stripe

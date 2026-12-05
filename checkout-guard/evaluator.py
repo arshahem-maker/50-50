@@ -17,7 +17,7 @@ POP_CLIP = (-2.0, 4.0)    # the population model can't vouch for a purchase that
 INSTRUCTION_LLR = {
     "requested": (-4.0, "matches something she explicitly asked for"),
     "routine": (-1.0, "a product she buys routinely"),
-    "unrequested": (2.0, "the Shopper AI bought something she never asked for and doesn't routinely buy"),
+    "unrequested": (2.0, "the shopping agent bought something she never asked for and doesn't routinely buy"),
     "direct": (0.0, "not made through the Shopper AI (card used directly)"),
 }
 
