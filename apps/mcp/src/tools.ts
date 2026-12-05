@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { AgentApi, type ApiResult } from './api.ts';
+import type { AgentApi, ApiResult } from './api.ts';
 
 export interface ToolResult {
   [key: string]: unknown;
@@ -40,10 +40,10 @@ export function explainBlock(body: {
 
 /** A 202 means the owner must approve first. The agent should wait, not retry or route around it. */
 export function awaitingHuman(res: ApiResult<{ approvalId?: string }>): string {
-  return `Awaiting human approval (approvalId ${res.body.approvalId}). Wait for the owner; do not retry. Check with get_approval_status.`;
+  return `Awaiting human approval (approvalId ${res.body.approvalId ?? ''}). Wait for the owner; do not retry. Check with get_approval_status.`;
 }
 
-const uuid = z.string().uuid();
+const uuid = z.uuid();
 
 /** Gives each handler its input type from the Zod schema. */
 const defineTool = <S extends z.ZodType>(t: ToolDef<S>): ToolDef<S> => t;
@@ -70,7 +70,7 @@ export const TOOLS: readonly ToolDef<z.ZodType>[] = [
     run: async (api, input) => {
       const r = await api.request<{ offers: unknown[] }>(
         'GET',
-        `/v1/offers?intent=${encodeURIComponent(input.intent)}&limit=${input.limit}`,
+        `/v1/offers?intent=${encodeURIComponent(input.intent)}&limit=${String(input.limit)}`,
       );
       return text(JSON.stringify(r.body.offers));
     },
@@ -101,8 +101,8 @@ export const TOOLS: readonly ToolDef<z.ZodType>[] = [
         body: input,
         idempotencyKey: newKey(),
       });
-      if (r.status === 202) return text(awaitingHuman(r as ApiResult<{ approvalId?: string }>));
-      if (r.status === 403) return text(explainBlock(r.body as never), true);
+      if (r.status === 202) return text(awaitingHuman(r));
+      if (r.status === 403) return text(explainBlock(r.body), true);
       return text(`Bought. ${JSON.stringify(r.body)}`);
     },
   }),
@@ -120,8 +120,8 @@ export const TOOLS: readonly ToolDef<z.ZodType>[] = [
         body: input,
         idempotencyKey: newKey(),
       });
-      if (r.status === 202) return text(awaitingHuman(r as ApiResult<{ approvalId?: string }>));
-      if (r.status === 403) return text(explainBlock(r.body as never), true);
+      if (r.status === 202) return text(awaitingHuman(r));
+      if (r.status === 403) return text(explainBlock(r.body), true);
       return text(`Sent. ${JSON.stringify(r.body)}`);
     },
   }),

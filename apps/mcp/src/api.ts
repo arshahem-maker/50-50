@@ -40,7 +40,7 @@ export class AgentApi {
       const code = body.error?.code ?? 'INTERNAL';
       throw new AgentWalletError(
         code as never,
-        body.error?.message ?? `Request failed (${res.status})`,
+        body.error?.message ?? `Request failed (${String(res.status)})`,
         body.error?.details as Record<string, unknown> | undefined,
       );
     }

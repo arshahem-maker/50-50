@@ -1,15 +1,16 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { z } from 'zod';
 
-import { AgentApi } from './api.ts';
-import { TOOLS, type ToolDef } from './tools.ts';
+import { TOOLS } from './tools.ts';
+
+import type { AgentApi } from './api.ts';
+import type { z } from 'zod';
 
 export function createServer(
   api: AgentApi,
   newKey: () => string = () => crypto.randomUUID(),
 ): McpServer {
   const server = new McpServer({ name: 'agent-wallet', version: '0.1.0' });
-  for (const tool of TOOLS as readonly ToolDef<z.ZodType>[]) {
+  for (const tool of TOOLS) {
     server.registerTool(
       tool.name,
       { description: tool.description, inputSchema: tool.inputSchema as z.ZodObject },
