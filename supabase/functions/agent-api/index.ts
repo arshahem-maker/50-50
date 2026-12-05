@@ -20,6 +20,7 @@ import { rankOffers, type OfferRow } from '../_shared/offers.ts';
 import { scoreRisk, type RiskAssessment } from '../_shared/risk-client.ts';
 import { adminClient } from '../_shared/supabase.ts';
 import { executePurchase } from '../_shared/purchase.ts';
+import { notifyApproval } from '../_shared/push.ts';
 import { stripeClient } from '../_shared/stripe.ts';
 
 const FUNCTION_NAME = 'agent-api';
@@ -295,6 +296,7 @@ async function purchase(admin: Admin, ctx: AgentContext, req: Request): Promise<
       request_hash: hash,
     });
     if (error !== null) throw new Error(`idempotency insert: ${error.message}`);
+    await notifyApproval(admin, ctx.ownerId, approval.id, `${merchant.name} · ${(amount / 100).toFixed(2)} EUR`);
     return json({ approvalId: approval.id, status: 'pending', reasons }, 202);
   }
 
@@ -420,6 +422,7 @@ async function transfer(admin: Admin, ctx: AgentContext, req: Request): Promise<
       request_hash: hash,
     });
     if (error !== null) throw new Error(`idempotency insert: ${error.message}`);
+    await notifyApproval(admin, ctx.ownerId, approval.id, `Send ${(amount / 100).toFixed(2)} EUR to @${target.handle}`);
     return json({ approvalId: approval.id, status: 'pending', reasons }, 202);
   }
 
