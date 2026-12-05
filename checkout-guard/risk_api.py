@@ -16,6 +16,7 @@ from consumer import MERCHANT_LOCATIONS, make_txn
 from prefs import preference_terms, routine_products
 
 MODEL_VERSION = "checkout-guard-1 (lgbm+personal)"
+REASONS_MIN_SCORE = 0.10   # below this the payment is fine: send no reasons, so the website shows no warning labels
 BASE_RATE = 0.01
 POP_WEIGHT, POP_CLIP = 0.5, (-2.0, 4.0)
 
@@ -115,6 +116,8 @@ def score(engine, req: dict) -> dict:
         p = max(p, 0.85)
         reasons.insert(0, "PAYMENT_REDIRECT_INTENT")
     reasons = list(dict.fromkeys(reasons))[:20]
+    if p < REASONS_MIN_SCORE:
+        reasons = []
 
     result = dict(score=round(min(p, 1.0), 3), reasons=reasons, modelVersion=MODEL_VERSION)
     engine.log_api(req, name, amount, result)

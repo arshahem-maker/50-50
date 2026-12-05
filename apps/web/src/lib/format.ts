@@ -23,4 +23,9 @@ export const REASON_LABEL: Record<string, string> = {
   AMOUNT_ABOVE_AVERAGE: 'Above average ticket',
   BURST_ACTIVITY: 'Burst of activity',
   RISK_SERVICE_UNAVAILABLE: 'Risk service unavailable',
+  // Reasons from the checkout-guard risk model (see docs/decisions/0007).
+  NEW_MERCHANT_FOR_USER: 'New merchant for you',
+  UNUSUAL_CATEGORY_FOR_USER: 'Unusual category for you',
+  UNUSUAL_TIME_FOR_USER: 'Unusual time for you',
+  FRAUD_PATTERN_MATCH: 'Matches known fraud patterns',
 };
