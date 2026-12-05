@@ -17,6 +17,7 @@ export default tseslint.config(
       '**/coverage/**',
       '**/node_modules/**',
       '**/*.d.ts',
+      '**/database.types.ts',
       'design/**',
     ],
   },
