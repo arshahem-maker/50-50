@@ -20,7 +20,7 @@
     "test:e2e": "turbo run test:e2e",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "gen:types": "supabase gen types typescript --local > packages/supabase/src/database.types.ts",
+    "gen:types": "supabase gen types typescript --local > packages/supabase/src/database.types.ts && prettier --write packages/supabase/src/database.types.ts",
     "db:reset": "supabase db reset",
     "sync:core": "bash scripts/sync-core.sh"
   },

@@ -5,7 +5,6 @@ coverage
 pnpm-lock.yaml
 design/
 supabase/migrations
-packages/supabase/src/database.types.ts
 docs/MASTER_BUILD_PROMPT.md
 docs/decisions/0001-stack-and-versions.md
 CLAUDE.md

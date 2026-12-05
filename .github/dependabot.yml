@@ -8,7 +8,7 @@ updates:
     ignore:
       # TypeScript 7 is blocked: typescript-eslint does not support it yet (ADR 0002).
       - dependency-name: typescript
-        versions: [">=6"]
+        versions: ['>=6']
   - package-ecosystem: github-actions
     directory: /
     schedule:
