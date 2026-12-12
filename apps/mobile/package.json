@@ -14,7 +14,7 @@
     "@agent-wallet/core": "workspace:*",
     "@agent-wallet/supabase": "workspace:*",
     "@agent-wallet/tokens": "workspace:*",
-    "expo": "~58.1.1",
+    "expo": "~58.1.2",
     "expo-haptics": "*",
     "expo-notifications": "*",
     "expo-router": "~58.0.34",
