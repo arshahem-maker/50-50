@@ -27,7 +27,7 @@
   "devDependencies": {
     "@agent-wallet/config": "workspace:*",
     "prettier": "^3.10.2",
-    "turbo": "^2.11.13",
+    "turbo": "^2.11.17",
     "typescript": "5.9.3",
     "@playwright/test": "^1.65.2",
     "@axe-core/playwright": "^4.10.0"
